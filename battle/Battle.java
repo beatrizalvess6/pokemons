@@ -4,6 +4,7 @@ public abstract class Battle {
     private int round; // how many rounds in the battle are we
     private boolean finish; // has the battle ended
     private boolean win; // did the user's pokemon win the battle
+    private Storage storage;
 
     Battle(){
         this.round = 0; // round becomes 1 when the battle starts
