@@ -18,18 +18,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.List;
 
 public class CreateNewPokemon {
 
     private static final int WINDOW_WIDTH = 550;
     private static final int WINDOW_HEIGHT = 750;
+    private static final String FOLDER_FOR_SPRITES = "sprites";
+    private static final String FOLDER_FOR_MIRRORED_SPRITES = "sprites_mirrored";
 
-    private JFrame frame;
-    private StartScreen startScreen;
-
+    private JDialog dialog;
     private JTextField nameField;
-    private JComboBox<String> typeBox;
+    private JComboBox<Type> typeBox;
 
     private JTextField hpField;
     private JTextField hpGrowthField;
@@ -40,13 +39,13 @@ public class CreateNewPokemon {
     private JTextField spdField;
     private JTextField spdGrowthField;
 
-    private List<JComboBox<String>> moves;
+    private JComboBox<Move>[] moves;
     private File sprite;
 
     private Storage storage;
 
     public CreateNewPokemon(StartScreen startScreen, Storage storage) {
-        this.startScreen = startScreen;
+        this.screen = startScreen;
         this.storage = storage;
 
         frame = new JFrame("Create a new Pokemon: ");
