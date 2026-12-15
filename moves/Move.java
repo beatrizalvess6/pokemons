@@ -1,4 +1,30 @@
 package moves;
 
-public class Move {
+import pokemon.Pokemon;
+
+public abstract class Move {
+
+    String name;
+    int currentPP;
+    int maxPP;
+
+    protected Move(String name, int maxPP){
+        this.name = name;
+        this.maxPP = maxPP;
+        this.currentPP =maxPP;
+    }
+
+    protected boolean hasPP(){
+        if (currentPP >0){
+            return true;
+        } else{
+            return false;
+        }
+    }
+
+    // abstract method apply, in each kind of Move the apply function will be different
+    // returns a String, the message (??)
+    public abstract String apply(Pokemon user, Pokemon target);
+
+
 }

@@ -1,4 +1,35 @@
 package moves;
 
+import pokemon.Pokemon;
+
 public class HealingMove extends Move{
+
+    int healingPower;
+
+    protected HealingMove(String name, int currentPP, int healingPower){
+        super(name, currentPP);
+        this.healingPower = healingPower;
+    }
+
+    @Override
+    public String apply(Pokemon user, Pokemon target){
+
+        if (hasPP()){
+            currentPP = currentPP-1;
+
+        }  else{
+            return user.getName() + " tried to use " + name + ", but has no PP left!";
+        }
+
+        int updatedHP = user.getHP() + healingPower;
+
+
+        if (updatedHP >= user.getMaxHP()){
+            user.setHP(user.getMaxHP());
+            return user.getName() + " restored its HP to its maximum";
+        } else{
+            user.setHP(updatedHP);
+            return user.getName() + " healed, their current HP is " + updatedHP;
+        }
+    }
 }
