@@ -133,4 +133,6 @@ public class StartScreen {
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
+    public JFrame getFrame() {return frame;}
+
 }

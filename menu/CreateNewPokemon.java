@@ -1,5 +1,9 @@
 package menu;
 
+import pokemon.*;
+import moves.*;
+import storage.*;
+
 // imports - io
 import java.io.File;
 import java.io.IOException;
@@ -21,8 +25,8 @@ import java.util.ArrayList;
 
 public class CreateNewPokemon {
 
-    private static final int WINDOW_WIDTH = 550;
-    private static final int WINDOW_HEIGHT = 750;
+    private static final int WINDOW_WIDTH = 480;
+    private static final int WINDOW_HEIGHT = 720;
     private static final String FOLDER_FOR_SPRITES = "sprites";
     private static final String FOLDER_FOR_MIRRORED_SPRITES = "sprites_mirrored";
 
@@ -39,25 +43,24 @@ public class CreateNewPokemon {
     private JTextField spdField;
     private JTextField spdGrowthField;
 
-    private JComboBox<Move>[] moves;
+    private JComboBox<Move>[] moveBoxes;
     private File sprite;
+    private JLabel spriteLabel;
+    private JLabel preview;
 
-    private Storage storage;
+    // private Storage storage;
 
-    public CreateNewPokemon(StartScreen startScreen, Storage storage) {
-        this.screen = startScreen;
-        this.storage = storage;
+    public CreateNewPokemon(StartScreen screen) {
 
-        frame = new JFrame("Create a new Pokemon: ");
-        frame.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
-        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        frame.setLocationRelativeTo(null);
+        dialog = new JDialog(screen.getFrame(), "New pokemon", true);
+        dialog.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
+        dialog.setLocationRelativeTo(screen.getFrame());
 
         createForm();
     }
 
     public void show() {
-        frame.setVisible(true);
+        dialog.setVisible(true);
     }
 
     private void addField(JPanel panel, String label, JTextField field) {
@@ -66,13 +69,15 @@ public class CreateNewPokemon {
     }
 
     private void createForm() {
-        frame.setLayout(new BorderLayout());
-        JPanel formPanel = new JPanel(new GridLayout(0, 2, 8, 8));
+        JPanel formPanel = new JPanel(new GridLayout());
 
         nameField = new JTextField();
         addField(formPanel, "Pokemon name:", nameField);
 
-        typeBox = new JComboBox<>(Type.getTypes());
+        typeBox = new JComboBox<>();
+        for (int i = 0; i < Type.allTypes().length; i++) {
+            typeBox.addItem(Type.allTypes()[i]);
+        }
         formPanel.add(new JLabel("Pokemon type:"));
         formPanel.add(typeBox);
 
@@ -94,40 +99,51 @@ public class CreateNewPokemon {
         addField(formPanel, "Speed:", spdField);
         addField(formPanel, "Speed Growth:", spdGrowthField);
 
-        frame.add(formPanel, BorderLayout.CENTER);
-
-        JPanel bottomPanel = new JPanel(new BorderLayout());
-        bottomPanel.add(createMoveBoxes(), BorderLayout.CENTER);
-
-        JPanel actionPanel = new JPanel();
-        JButton spriteButton = new JButton("Select Sprite");
-        JButton saveButton = new JButton("Save Pokemon");
-        spriteButton.addActionListener(e -> selectSprite());
-        saveButton.addActionListener(e -> savePokemon());
-
-        actionPanel.add(spriteButton);
-        actionPanel.add(saveButton);
-
-        bottomPanel.add(actionPanel, BorderLayout.SOUTH);
-
-        frame.add(bottomPanel, BorderLayout.SOUTH);
-    }
-
-    private JPanel createMoveBoxes() {
-        moves = new ArrayList<>();
-        JPanel movePanel = new JPanel(new GridLayout(4, 2, 8, 8));
+        moveBoxes = (JComboBox<Move>[]) new JComboBox[4];
         for (int i = 0; i < 4; i++) {
-            movePanel.add(new JLabel("Move " + (i + 1) + ":"));
-            JComboBox<String> moveBox = new JComboBox<>();
-            moveBox.addItem("-- Select move --");
-            moves.add(moveBox);
-            movePanel.add(moveBox);
+            moveBoxes[i] = new JComboBox<>();
+            formPanel.add(new JLabel("Move " + (i + 1) + ":"));
+            formPanel.add(moveBoxes[i]);
         }
 
-        return movePanel;
+        refreshMoveChoices();
+        typeBox.addActionListener(e -> refreshMoveChoices());
+
+        JButton spriteButton = new JButton("Select Sprite");
+        spriteLabel = new JLabel("No sprite selected");
+        preview = new JLabel();
+        spriteButton.addActionListener(e -> selectSprite());
+        formPanel.add(new JLabel("Sprite:"));
+        formPanel.add(spriteButton);
+        formPanel.add(spriteLabel);
+        formPanel.add(preview);
+
+        JPanel bottomPanel = new JPanel();
+        JButton saveButton = new JButton("Save Pokemon");
+        JButton cancelButton = new JButton("Cancel");
+        saveButton.addActionListener(e -> savePokemon());
+        cancelButton.addActionListener(e -> dialog.dispose());
+        bottomPanel.add(saveButton);
+        bottomPanel.add(cancelButton);
+
+        dialog.add(new JScrollPane(formPanel), BorderLayout.CENTER);
+        dialog.add(bottomPanel, BorderLayout.SOUTH);
     }
 
-    // updateMoveOptions
+    private void refreshMoveChoices() {
+        Type type = (Type) typeBox.getSelectedItem();
+        if (type == null) { return;}
+        for (int i = 0; i < moveBoxes.length; i++) {
+            moveBoxes[i].removeAllItems();
+
+            for (int j = 0; j < Storage.getAvailableMoves().length; j++) {
+                if (type.canHave(Storage.getAvailableMoves()[j])) {
+                    moveBoxes[i].addItem(Storage.getAvailableMoves()[j]);
+                }
+            }
+
+        }
+    }
 
     private void selectSprite() {
         JFileChooser chooser = new JFileChooser();
@@ -138,10 +154,9 @@ public class CreateNewPokemon {
         int result = chooser.showOpenDialog(frame);
         if (result == JFileChooser.APPROVE_OPTION) {
             sprite = chooser.getSelectedFile();
-            JOptionPane.showMessageDialog(
-                    frame,
-                    "Sprite selected: " + sprite.getName()
-            );
+            spriteLabel.setText(sprite.getName());
+            ImageIcon image = new ImageIcon(sprite.getPath());
+            preview.setIcon(new ImageIcon(image.getImage()));
         }
     }
 
@@ -150,28 +165,47 @@ public class CreateNewPokemon {
         try {
             int value = Integer.parseInt(field.getText().trim());
             if (value <= 0) {
-                JOptionPane.showMessageDialog(frame,
+                JOptionPane.showMessageDialog(dialog,
                         fieldName + " must be positive (> 0).");
                 return false;
             }
             return true;
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(frame,
+            JOptionPane.showMessageDialog(dialog,
                     fieldName + " must be an integer."
             );
             return false;
         }
     }
 
+    private boolean isValidGrowth(JTextField field, String fieldName) {
+
+        try {
+            int value = Integer.parseInt(field.getText().trim());
+            if (value < 0) {
+                JOptionPane.showMessageDialog(
+                        dialog,
+                        fieldName + " can't be negative.");
+                return false;
+            }
+            return true;
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(
+                    dialog,
+                    fieldName + " must be an integer.");
+            return false;
+        }
+    }
+
     private boolean areValidStats() {
         return isValidNumber(hpField, "HP")
-                && isValidNumber(hpGrowthField, "HP Growth")
+                && isValidGrowth(hpGrowthField, "HP Growth")
                 && isValidNumber(atkField, "Attack")
-                && isValidNumber(atkGrowthField, "Attack Growth")
+                && isValidGrowth(atkGrowthField, "Attack Growth")
                 && isValidNumber(defField, "Defense")
-                && isValidNumber(defGrowthField, "Defense Growth")
+                && isValidGrowth(defGrowthField, "Defense Growth")
                 && isValidNumber(spdField, "Speed")
-                && isValidNumber(spdGrowthField, "Speed Growth");
+                && isValidGrowth(spdGrowthField, "Speed Growth");
     }
 
     private boolean isValidName() {
@@ -192,27 +226,23 @@ public class CreateNewPokemon {
         return true;
     }
     private boolean validMoves() {
-        String[] selectedMoves = new String[4];
-
         for (int i = 0; i < 4; i++) {
-            String move = (String) moves.get(i).getSelectedItem();
-            if (moves.get(i).getSelectedIndex() == 0) {
-                JOptionPane.showMessageDialog(frame, "Select all 4 moves."
-                );
+            if (moveBoxes[i].getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(
+                        dialog,
+                        "Select all 4 moves.");
                 return false;
             }
-
+            Move selectedMove = (Move) moveBoxes[i].getSelectedItem();
             for (int j = 0; j < i; j++) {
-                if (selectedMoves[j].equals(move)) {
+                Move prevMove = (Move) moveBoxes[j].getSelectedItem();
+                if (selectedMove.getName().equals(prevMove.getName())) {
                     JOptionPane.showMessageDialog(
-                            frame,
-                            "You cannot select the same move more than once."
-                    );
+                            dialog,
+                            "You cannot select the same move twice.");
                     return false;
                 }
             }
-
-            selectedMoves[i] = move;
         }
         return true;
     }
@@ -237,38 +267,38 @@ public class CreateNewPokemon {
         transform.scale(-1, 1);
         g2d.drawImage(image, transform, null);
         g2d.dispose();
-
+        Files.createDirectories(Path.of(outputPath).getParent());
         ImageIO.write(flipped, "gif", new File(outputPath));
     }
 
     private String saveSprite(String pokemonName) {
         try {
-            Path originalFolder = Path.of("sprites");
-            Path mirroredFolder = Path.of("sprites_mirrored");
+            Path originalFolder = Path.of(FOLDER_FOR_SPRITES);
+            Path mirroredFolder = Path.of(FOLDER_FOR_MIRRORED_SPRITES);
+
             Files.createDirectories(originalFolder);
             Files.createDirectories(mirroredFolder);
-            Path originalPath = originalFolder.resolve(
-                    pokemonName.toLowerCase() + ".gif");
+            String fileName = pokemonName.toLowerCase() + ".gif";
+
+            Path originalPath = originalFolder.resolve(fileName);
+            Path mirroredPath = mirroredFolder.resolve(fileName);
+
             Files.copy(
                     sprite.toPath(),
                     originalPath,
-                    StandardCopyOption.REPLACE_EXISTING
-            );
+                    StandardCopyOption.REPLACE_EXISTING);
 
-            flipSprite(originalPath.toString(),
-                    mirroredFolder.resolve(
-                            pokemonName.toLowerCase() + ".gif"
-                    ).toString());
+            flipSprite(
+                    originalPath.toString(),
+                    mirroredPath.toString()
+            );
 
             return originalPath.toString();
 
         } catch (IOException e) {
-
             JOptionPane.showMessageDialog(
-                    frame,
-                    "Could not save the sprite: " + e.getMessage()
-            );
-
+                    dialog,
+                    "Could not save the sprite: " + e.getMessage());
             return null;
         }
     }
@@ -286,14 +316,14 @@ public class CreateNewPokemon {
         // is the sprite the user selected valid ???
         if (sprite == null) {
             JOptionPane.showMessageDialog(
-                    frame,
+                    dialog,
                     "Please select a Pokemon sprite.");
             return;
         }
 
         // get info from the form
         String name = nameField.getText().trim();
-        String type = (String) typeBox.getSelectedItem();
+        Type type = (Type) typeBox.getSelectedItem();
 
         int hp = Integer.parseInt(hpField.getText().trim());
         int hpGrowth = Integer.parseInt(hpGrowthField.getText().trim());
@@ -312,7 +342,32 @@ public class CreateNewPokemon {
 
         if (spritePath == null) {return;}
 
-        // pokemon constructor ....
+        String mirroredPath = FOLDER_FOR_MIRRORED_SPRITES + "/" +
+                name.toLowerCase() + ".gif";
+
+        Move[] moves = new Move[4];
+        for (int i = 0; i < 4; i++) {
+            Move selectedMove = (Move) moveBoxes[i].getSelectedItem();
+            moves[i] = selectedMove.copy();
+        }
+
+        Pokemon p = new Pokemon(
+                name,
+                type,
+                hp, hpGrowth,
+                atk, atkGrowth,
+                def, defGrowth,
+                spd, spdGrowth,
+                spritePath,
+                mirroredPath,
+                moves);
+
+        Storage.savePokemon(p);
+        JOptionPane.showMessageDialog(
+                dialog,
+                name + " was created successfully!");
+
+        dialog.dispose();
 
     }
 }
