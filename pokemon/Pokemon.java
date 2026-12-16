@@ -1,5 +1,158 @@
 package pokemon;
 
+// TO DO: checkFallback, getMove, applyMove
+import external_memory.Storage;
+import moves.Move;
+
 public class Pokemon {
+
+    String name;
+    String type;
+    int level;
+    double XP;
+    int HP;
+    int maxHP;
+    int HPGrowth;
+    int Atk;
+    int AtkGrowth;
+    int Def;
+    int DefGrowth;
+    int Spd;
+    int SpdGrowth;
+    String[] Status;
+    int poisonRounds;
+    int paralysisRounds;
+    int weakenRounds;
+    int[] Moves;
+
+    protected Pokemon(String name, int level, double XP, int HP, int maxHP, int HPGrowth,
+                      int atk, int atkGrowth, int def, int defGrowth, int spd,
+                      int spdGrowth, String[] status, int poisonRounds, int paralysisRounds,
+                      int weakenRounds, int[] moves, String type) {
+        this.name = name;
+        this.level = level;
+        this.XP = XP;
+        this.HP = HP;
+        this.maxHP = maxHP;
+        this.HPGrowth = HPGrowth;
+        Atk = atk;
+        AtkGrowth = atkGrowth;
+        Def = def;
+        DefGrowth = defGrowth;
+        Spd = spd;
+        SpdGrowth = spdGrowth;
+        Status = status;
+        this.poisonRounds = poisonRounds;
+        this.paralysisRounds = paralysisRounds;
+        this.weakenRounds = weakenRounds;
+        Moves = moves;
+        this.type = type;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getLevel() {
+        return level;
+    }
+
+    public double getXP() {
+        return XP;
+    }
+
+    public int getHP() {
+        return HP + HPGrowth*level;
+    }
+
+    public int getMaxHP() {
+        return maxHP;
+    }
+
+    public int getAtk() {
+        return Atk + AtkGrowth*level;
+    }
+
+    public int getDef() {
+        return Def + DefGrowth*level;
+    }
+
+    public int getSpd() {
+        return Spd + SpdGrowth*level;
+    }
+
+    public String[] getStatus() {
+        // not used, i think
+        // but in case it is needed to check the active status effects later
+        // maybe so it appears the icons on the screen, of the ones that are active
+        return Status;
+    }
+
+    public int getPoisonRounds() {
+        return poisonRounds;
+    }
+
+    public int getParalysisRounds() {
+        return paralysisRounds;
+    }
+
+    public int getWeakenRounds() {
+        return weakenRounds;
+    }
+
+    public Move getMove(int idx) {
+        return Storage.getMove(idx);
+    }
+
+    public void setHP(int HP) {
+        this.HP = HP;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setPoisonRounds(int poisonRounds) {
+        this.poisonRounds = poisonRounds;
+    }
+
+    public void setParalysisRounds(int paralysisRounds) {
+        this.paralysisRounds = paralysisRounds;
+    }
+
+    public void setWeakenRounds(int weakenRounds) {
+        this.weakenRounds = weakenRounds;
+    }
+
+    public void decrementPoisonRounds(){
+        this.poisonRounds = Math.max(0, this.poisonRounds-1);
+    }
+
+    public void decrementParalysisRounds(){
+        this.paralysisRounds = Math.max(0, this.paralysisRounds -1);
+    }
+
+    public void decrementWeakenRounds(){
+        // to handle when the weaken rounds are already zero
+        // although that should be checked before using this
+        // but it wont throw an error if not handled
+        this.weakenRounds = Math.max(0, this.weakenRounds - 1);
+    }
+
+    public void setLevel(int level) {
+        this.level = level;
+    }
+
+    public void setXP(double XP) {
+        this.XP = XP;
+    }
+
+    public void checkLevelUp(){
+        if (this.XP>100 && this.level<20){
+            setLevel(this.level+1);
+            setXP(this.XP-100);
+        }
+    }
+
 
 }

@@ -36,4 +36,9 @@ public class StatusMove extends Move{
         return user.getName() + " applies " + name + " on " + target.getName()
                 + ". " + target.getName() + " has " + statusEffect + " for 3 rounds";
     }
+
+    @Override
+    public Move copy() {
+        return new StatusMove(this.name, this.currentPP, this.statusEffect);
+    }
 }

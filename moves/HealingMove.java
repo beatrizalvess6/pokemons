@@ -32,4 +32,9 @@ public class HealingMove extends Move{
             return user.getName() + " healed, their current HP is " + updatedHP;
         }
     }
+
+    @Override
+    public Move copy() {
+        return new HealingMove(this.name, this.currentPP, this.healingPower);
+    }
 }

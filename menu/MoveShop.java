@@ -1,6 +1,8 @@
 package menu;
 
 // imports
+import moves.Move;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;

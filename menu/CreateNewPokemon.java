@@ -2,7 +2,7 @@ package menu;
 
 import pokemon.*;
 import moves.*;
-import storage.*;
+import external_memory.*;
 
 // imports - io
 import java.io.File;

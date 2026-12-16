@@ -15,6 +15,14 @@ public class DamageMove extends Move{
         this.power = power;
     }
 
+    public String getType() {
+        return type;
+    }
+
+    public int getPower() {
+        return power;
+    }
+
     @Override
     public String apply(Pokemon user, Pokemon target){
 
@@ -31,7 +39,7 @@ public class DamageMove extends Move{
         target.setHP(updatedHP);
 
         return user.getName() + " used " + name + " on " + target.getName()
-                + " for " + damage + " damage!";;
+                + " for " + damage + " damage!";
     }
 
     public int calculateDamage(Pokemon user, Pokemon target){
@@ -43,7 +51,7 @@ public class DamageMove extends Move{
         double def = user.getDef();
         double level = user.getLevel();
 
-        if (user.checkWeakenRounds >0){
+        if (user.getWeakenRounds() >0){
             atk = atk *0.5;
         }
 
@@ -52,6 +60,11 @@ public class DamageMove extends Move{
         int rounded = (int) Math.floor(damage + 0.5);
 
         return Math.max(1, rounded);
+    }
+
+    @Override
+    public Move copy() {
+        return new DamageMove(this.name, this.currentPP, this.type, this.power);
     }
 
 

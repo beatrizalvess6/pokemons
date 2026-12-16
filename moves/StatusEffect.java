@@ -23,7 +23,7 @@ public class StatusEffect{
 
         if(target.getPoisonRounds() >0){
             int currentHP = Math.max(target.getHP(),1);
-            double damage = currentHP/8;
+            int damage = currentHP/8;
 
             int updatedHP = Math.max(0, target.getHP() - damage);
             target.setHP(updatedHP);
@@ -35,9 +35,10 @@ public class StatusEffect{
         target.setParalysisRounds(3);
     }
 
-    public static boolean isParalysed(Pokemon target){
-        if (target.getParalysisRounds() >0){
-            return Math.random() < 0.25;
-        }
+    public static boolean isParalysed(Pokemon target) {
+        return target.getParalysisRounds() > 0 && Math.random() < 0.25;
     }
+
+
+
 }

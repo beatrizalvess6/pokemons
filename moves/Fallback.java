@@ -22,7 +22,7 @@ public class Fallback extends Move{
         double def = user.getDef();
         double level = user.getLevel();
 
-        if (user.checkWeakenRounds >0){
+        if (user.getWeakenRounds() >0){
             atk = atk *0.5;
         }
 

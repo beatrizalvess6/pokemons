@@ -22,6 +22,16 @@ public abstract class Move {
         }
     }
 
+    public String getName() {
+        return name;
+    }
+
+    public int getCurrentPP() {
+        return currentPP;
+    }
+
+    public abstract Move copy();
+
     // abstract method apply, in each kind of Move the apply function will be different
     // returns a String, the message (??)
     public abstract String apply(Pokemon user, Pokemon target);
