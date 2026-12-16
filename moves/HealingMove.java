@@ -37,4 +37,5 @@ public class HealingMove extends Move{
     public Move copy() {
         return new HealingMove(this.name, this.currentPP, this.healingPower);
     }
+
 }

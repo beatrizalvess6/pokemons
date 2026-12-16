@@ -23,12 +23,14 @@ public class Pokemon {
     int poisonRounds;
     int paralysisRounds;
     int weakenRounds;
-    int[] Moves;
+    int[] movesIdx;
+    Move[] moves;
+
 
     protected Pokemon(String name, int level, double XP, int HP, int maxHP, int HPGrowth,
                       int atk, int atkGrowth, int def, int defGrowth, int spd,
                       int spdGrowth, String[] status, int poisonRounds, int paralysisRounds,
-                      int weakenRounds, int[] moves, String type) {
+                      int weakenRounds, int[] movesIdx, String type) {
         this.name = name;
         this.level = level;
         this.XP = XP;
@@ -45,8 +47,10 @@ public class Pokemon {
         this.poisonRounds = poisonRounds;
         this.paralysisRounds = paralysisRounds;
         this.weakenRounds = weakenRounds;
-        Moves = moves;
         this.type = type;
+        this.movesIdx = movesIdx;
+        this.moves = new Move[movesIdx.length];
+        loadMoves();
     }
 
     public String getName() {
@@ -100,10 +104,6 @@ public class Pokemon {
         return weakenRounds;
     }
 
-    public Move getMove(int idx) {
-        return Storage.getMove(idx);
-    }
-
     public void setHP(int HP) {
         this.HP = HP;
     }
@@ -154,5 +154,27 @@ public class Pokemon {
         }
     }
 
+    public boolean checkFallback(){
+        for (int i =0; i< movesIdx.length; i++){
+            if (getMoveObject(i).hasPP()) {
+                return false; // if at least one move has PP
+            }
+            } return true;
 
+    }
+
+    public void loadMoves(){
+        for (int i=0; i<movesIdx.length; i++){
+            moves[i] = Storage.getMove(movesIdx[i]);
+
+        }
+    }
+
+    public Move getMoveObject(int position){
+        return moves[position];
+    }
+
+    public String applyMove(int position, Pokemon user, Pokemon target){
+        return getMoveObject(position).apply(user, target);
+    }
 }

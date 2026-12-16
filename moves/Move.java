@@ -14,7 +14,7 @@ public abstract class Move {
         this.currentPP =maxPP;
     }
 
-    protected boolean hasPP(){
+    public boolean hasPP(){
         if (currentPP >0){
             return true;
         } else{
