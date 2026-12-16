@@ -9,7 +9,7 @@ public class DamageMove extends Move{
     String type;
     int power;
 
-    protected DamageMove(String name, int currentPP, String type, int power){
+    public DamageMove(String name, int currentPP, String type, int power){
         super(name, currentPP);
         this.type= type;
         this.power = power;

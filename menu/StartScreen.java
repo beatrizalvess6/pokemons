@@ -1,6 +1,9 @@
 package menu;
 
 // imports
+import battle.UserPicked;
+import external_memory.Storage;
+
 import javax.swing.*;
 import java.awt.*;
 

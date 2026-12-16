@@ -34,6 +34,11 @@ public class Fallback extends Move{
     }
 
     @Override
+    public Move copy() {
+        return null;
+    }
+
+    @Override
     public String apply(Pokemon user, Pokemon target){
 
         int damage = calculateDamage(user, target);

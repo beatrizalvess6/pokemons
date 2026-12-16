@@ -1,5 +1,6 @@
 package battle;
-import Storage;
+import external_memory.Storage;
+import pokemon.Pokemon;
 
 public abstract class SingleBattle extends Battle{
     private String last_message; // message that should be shown on the battle screen

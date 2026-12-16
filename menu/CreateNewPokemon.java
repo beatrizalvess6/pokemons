@@ -133,16 +133,22 @@ public class CreateNewPokemon {
     private void refreshMoveChoices() {
         Type type = (Type) typeBox.getSelectedItem();
         if (type == null) { return;}
-        for (int i = 0; i < moveBoxes.length; i++) {
-            moveBoxes[i].removeAllItems();
 
-            for (int j = 0; j < Storage.getAvailableMoves().length; j++) {
-                if (type.canHave(Storage.getAvailableMoves()[j])) {
-                    moveBoxes[i].addItem(Storage.getAvailableMoves()[j]);
+        int totalMoves = Storage.getAvailableMoves().length;
+
+        for (int i = 0; i < moveBoxes.length; i++) {
+            moveBoxes[i].removeAllItems();   // clear the old choices
+
+            for (int j = 0; j < totalMoves; j++) {
+                Move move = Storage.getMove(j);
+
+                // healing and status moves have no type, so any pokemon can have them
+                if (!(move instanceof DamageMove) || type.canHave((DamageMove) move)) {
+                    moveBoxes[i].addItem(move);
                 }
             }
-
         }
+
     }
 
     private void selectSprite() {
@@ -216,7 +222,8 @@ public class CreateNewPokemon {
             );
             return false;
         }
-        if (storage.nameExists(name)) {
+
+        if (Storage.nameExists(name)) {
             JOptionPane.showMessageDialog(
                     frame,
                     "A Pokemon with the same name already exists."

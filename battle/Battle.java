@@ -1,5 +1,7 @@
 package battle;
 
+import external_memory.Storage;
+
 public abstract class Battle {
     private int round; // how many rounds in the battle are we
     private boolean finish; // has the battle ended

@@ -27,10 +27,10 @@ public class Pokemon {
     Move[] moves;
 
 
-    protected Pokemon(String name, int level, double XP, int HP, int maxHP, int HPGrowth,
-                      int atk, int atkGrowth, int def, int defGrowth, int spd,
-                      int spdGrowth, String[] status, int poisonRounds, int paralysisRounds,
-                      int weakenRounds, int[] movesIdx, String type) {
+    public Pokemon(String name, int level, double XP, int HP, int maxHP, int HPGrowth,
+                   int atk, int atkGrowth, int def, int defGrowth, int spd,
+                   int spdGrowth, String[] status, int poisonRounds, int paralysisRounds,
+                   int weakenRounds, int[] movesIdx, String type) {
         this.name = name;
         this.level = level;
         this.XP = XP;
@@ -65,12 +65,14 @@ public class Pokemon {
         return XP;
     }
 
-    public int getHP() {
-        return HP + HPGrowth*level;
+    public int getMaxHP() {
+        // max HP changes with level and growth
+        return maxHP + HPGrowth*level;
     }
 
-    public int getMaxHP() {
-        return maxHP;
+    public int getHP() {
+        // this is the current HP
+        return HP;
     }
 
     public int getAtk() {
@@ -108,6 +110,10 @@ public class Pokemon {
         this.HP = HP;
     }
 
+    public int[] getMovesIdx() {
+        return movesIdx;
+    }
+
     public String getType() {
         return type;
     }
@@ -130,6 +136,11 @@ public class Pokemon {
 
     public void decrementParalysisRounds(){
         this.paralysisRounds = Math.max(0, this.paralysisRounds -1);
+    }
+
+    public void resetHP() {
+        // to use at  the start of each battle, so HP starts at max
+        HP = getMaxHP();
     }
 
     public void decrementWeakenRounds(){
@@ -176,5 +187,34 @@ public class Pokemon {
 
     public String applyMove(int position, Pokemon user, Pokemon target){
         return getMoveObject(position).apply(user, target);
+    }
+
+
+    public Pokemon copy(){
+        return new Pokemon(this.name, this.level, this.XP, this.HP, this.maxHP, this.HPGrowth,
+                this.Atk, this.AtkGrowth, this.Def, this.DefGrowth, this.Spd, this.SpdGrowth,
+                this.Status, this.poisonRounds, this.paralysisRounds, this.weakenRounds,
+                this.movesIdx, this.type);
+    }
+
+    public void addMove(int moveIndex) {
+        int n = movesIdx.length;
+
+        // new arrays with one extra position
+        int[] newMovesIdx = new int[n + 1];
+        Move[] newMoves = new Move[n + 1];
+
+        // copy the moves it already knows
+        for (int i = 0; i < n; i++) {
+            newMovesIdx[i] = movesIdx[i];
+            newMoves[i] = moves[i];
+        }
+
+        // put the new move in the last position
+        newMovesIdx[n] = moveIndex;
+        newMoves[n] = Storage.getMove(moveIndex);
+
+        movesIdx = newMovesIdx;
+        moves = newMoves;
     }
 }

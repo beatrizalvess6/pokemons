@@ -1,7 +1,9 @@
 package menu;
 
 // imports
+import external_memory.Storage;
 import moves.Move;
+import pokemon.Pokemon;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -32,16 +34,10 @@ public class MoveShop {
                 return false;
             }
         };
-        for (int i = 0; i < shopMoves.length; i++) {
-            Move m = shopMoves[i];
-            model.addRow(new Object[]{
-                    m.getName(),
-                    m.getType(),
-                    m.getPower(),
-                    m.getPP(),
-                    m.getCost()
-            });
+        for (Object[] row : Storage.getShopRows()) {
+            model.addRow(row);
         }
+
         table = new JTable(model);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         balanceLabel = new JLabel();
@@ -68,7 +64,8 @@ public class MoveShop {
     }
 
     private void refreshBalance() {
-        balanceLabel.setText("Balance: " + storage.getBalance() + "pokecoins");
+
+        balanceLabel.setText("Balance: " + Storage.getBalance() + "pokecoins");
     }
 
     private void buyMove() {
@@ -79,24 +76,22 @@ public class MoveShop {
             return;
         }
 
-        Move move = shopMoves[row];
-
-        if (storage.getBalance() < move.getCost()) {
+        if (Storage.getBalance() < Storage.getShopPrice(row)) {
             JOptionPane.showMessageDialog(dialog, "Not enough pokecoins!");
             return;
         }
 
-        choosePokemon(move);
+        choosePokemon(row);
     }
 
-    private void choosePokemon(Move move) {
+    private void choosePokemon(int row) {
         JDialog picker = new JDialog(dialog, "Pick a pokemon", true);
         picker.setSize(WINDOW_WIDTH + 200, WINDOW_HEIGHT + 150);
         picker.setLocationRelativeTo(dialog);
 
         DisplayPokemons grid = new DisplayPokemons(
-                storage.loadAllPokemons(),
-                p -> {picker.dispose(); completePurchase(move, p);});
+                Storage.loadAllPokemons(),
+                p -> {picker.dispose(); completePurchase(row, p);});
 
         JButton cancel = new JButton("Cancel");
         cancel.addActionListener(e -> picker.dispose());
@@ -106,28 +101,13 @@ public class MoveShop {
         picker.setVisible(true);
     }
 
-    private void completePurchase(Move move, Pokemon p) {
-        if (p.getMoves().length >= MAX_MOVES) {
-            JOptionPane.showMessageDialog(
-                    dialog,
-                    p.getName() + " already has the max number of moves. " +
-                            "The operation was cancelled.");
-            return;
-        }
-
-        if (!p.getType().canHave(move)) {
-            JOptionPane.showMessageDialog(dialog,
-                    p.getName() + " can't learn this type of move. " +
-                            "The operation was cancelled.");
-            return;
-        }
-
-        storage.setBalance(storage.getBalance() - move.getCost());
-        p.addMove(move.copy());
-        storage.savePokemon(p);
+    private void completePurchase(int row, Pokemon p) {
+        String error = Storage.buyMove(row, p);
         refreshBalance();
         JOptionPane.showMessageDialog(dialog,
-                p.getName() + " has learned " + move.getName() + ".");
+                error != null ? error : p.getName() + " has learned the move.");
     }
+
+
 
 }

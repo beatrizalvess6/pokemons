@@ -6,7 +6,7 @@ public class HealingMove extends Move{
 
     int healingPower;
 
-    protected HealingMove(String name, int currentPP, int healingPower){
+    public HealingMove(String name, int currentPP, int healingPower){
         super(name, currentPP);
         this.healingPower = healingPower;
     }

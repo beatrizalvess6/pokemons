@@ -6,7 +6,7 @@ public class StatusMove extends Move{
 
     private final String statusEffect;
 
-    protected StatusMove(String name, int currentPP, String statusEffect){
+    public StatusMove(String name, int currentPP, String statusEffect){
 
         super(name, currentPP);
         this.statusEffect = statusEffect;

@@ -7,10 +7,15 @@ import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Scanner;
+
+import moves.DamageMove;
+import moves.HealingMove;
 import moves.Move;
+import moves.StatusMove;
 import pokemon.Pokemon;
 
 public class Storage {
@@ -21,6 +26,7 @@ public class Storage {
     private static final String POKEMONS_FILE = BASE_DIR + "/pokemons.txt";
     private static final String MOVES_FILE = BASE_DIR + "/moves.txt";
     private static final String BALANCE_FILE = BASE_DIR + "/balance.txt";
+    private static final String SHOP_FILE = BASE_DIR + "/moves_shop.txt";
 
     private static final String BATTLE_SCREEN_DIR = BASE_DIR + "/battle_screen";
     private static final String SPRITES_DIR = BASE_DIR + "/sprites";
@@ -50,6 +56,11 @@ public class Storage {
     //  initialize the bank balance as zero
     private static double bankBalance = 0.0;
 
+    // initialize the moves in the shop, theirprice
+    private static final ArrayList<Move> shopMoves = new ArrayList<Move>();
+    private static final ArrayList<Integer> shopPrices = new ArrayList<Integer>();
+    private static final ArrayList<String> shopLines = new ArrayList<String>();
+
     // From file initialization
     public static ArrayList<String> readLines(String fileName) {
         ArrayList<String> lines = new ArrayList<String>();
@@ -67,8 +78,9 @@ public class Storage {
 
     public static void initFromFile() {
         readMoves();
+        readShop();
         readPokemons();
-        getBalance();
+        readBalance();
     }
 
     public static void readMoves() {
@@ -99,7 +111,7 @@ public class Storage {
         }
     }
 
-    public static double getBalance() {
+    public static double readBalance() {
         ArrayList<String> lines = readLines(BALANCE_FILE);
         if (!lines.isEmpty()) {
             String raw = lines.get(0).trim();
@@ -112,6 +124,36 @@ public class Storage {
             }
         }
         return bankBalance;
+    }
+
+    private static void readShop() {
+        shopMoves.clear();
+        shopPrices.clear();
+        shopLines.clear();
+
+        for (String raw : readLines(SHOP_FILE)) {
+            String line = raw.trim();
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            int split = line.lastIndexOf(';');
+            if (split < 0) {
+                System.out.println("Skipping malformed shop line: " + line);
+                continue;
+            }
+            String moveLine = line.substring(0, split);
+            Move move = parseMoveLine(moveLine);
+            if (move == null) {
+                continue;
+            }
+            try {
+                shopPrices.add(Integer.parseInt(line.substring(split + 1).trim()));
+                shopMoves.add(move);
+                shopLines.add(moveLine);
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid price in shop line: " + line);
+            }
+        }
     }
 
     // =========================================================
@@ -183,56 +225,237 @@ public class Storage {
         return pokemon.getName();
     }
 
+    // name;kind;type;power or effect;maxPP
     private static Move parseMoveLine(String line) {
-        // TODO: parse a line from moves.txt and return a Move instance
-        return null;
-    }
-
-    private static Pokemon parsePokemonLine(String line) {
-        // Expected format example:
-        // name;level;xp;hp,atk,def,spd;splice1,splice2;0,2,1
-        String[] parts = line.split(";");
-        if (parts.length < 6) {
-            System.out.println("Skipping malformed pokemon line: " + line);
+        String[] parts = line.split(";", -1);
+        if (parts.length != 5) {
+            System.out.println("Skipping malformed move line: " + line);
             return null;
         }
 
         String name = parts[0].trim();
-        int level = Integer.parseInt(parts[1].trim());
-        int xp = Integer.parseInt(parts[2].trim());
-        String[] stats = parts[3].trim().isEmpty() ? new String[0] : parts[3].split(",");
-        String[] splices = parts[4].trim().isEmpty() ? new String[0] : parts[4].split(",");
+        String kind = parts[1].trim();
+        String type = parts[2].trim();
 
-        int[] moveIndexes;
-        if (parts[5].trim().isEmpty()) {
-            moveIndexes = new int[0];
-        } else {
-            String[] idxParts = parts[5].split(",");
-            moveIndexes = new int[idxParts.length];
-            for (int i = 0; i < idxParts.length; i++) {
-                moveIndexes[i] = Integer.parseInt(idxParts[i].trim());
-            }
+        if (name.isEmpty()) {
+            System.out.println("Skipping move line with empty name: " + line);
+            return null;
         }
 
-        // TODO: replace with your Pokemon constructor storing `moveIndexes`
-        return null;
+        try {
+            int power = Integer.parseInt(parts[3].trim());
+            int maxPP = Integer.parseInt(parts[4].trim());
 
+            switch (kind.toLowerCase()) {
+                case "damage":
+                    return new DamageMove(name, maxPP, type, power);
+                case "healing":
+                    return new HealingMove(name, maxPP, power);
+                case "status":
+
+                    // use name twice since name is the status effect
+                    return new StatusMove(name, maxPP, name);
+                default:
+                    System.out.println("Unknown move kind in line: " + line);
+                    return null;
+            }
+        } catch (IllegalArgumentException e) {
+            // bad number or unknown type
+            System.out.println("Invalid move line \"" + line + "\": " + e.getMessage());
+            return null;
+        }
+    }
+
+    // name;level;xp;hp,atk,def,spd;growth hp,atk,def,spd;moves;type
+    private static Pokemon parsePokemonLine(String line) {
+        String[] parts = line.split(";", -1);
+        if (parts.length != 7) {
+            System.out.println("Skipping malformed pokemon line: " + line);
+            return null;
+        }
+
+        try {
+            String name = parts[0].trim();
+            int level = Integer.parseInt(parts[1].trim());
+            double xp = Double.parseDouble(parts[2].trim());
+            int[] base = parseInts(parts[3]);
+            int[] growth = parseInts(parts[4]);
+            int[] moveIndexes = parseInts(parts[5]);
+            String type = parts[6].trim();
+
+            if (base.length != 4 || growth.length != 4
+                    || moveIndexes.length < 4 || moveIndexes.length > 6) {
+                System.out.println("Expected 4 stats, 4 growths and 4 to 6 moves: " + line);
+                return null;
+            }
+            for (int index : moveIndexes) {
+                if (index < 0 || index >= numbMoves) {
+                    System.out.println("Unknown move " + index + " in line: " + line);
+                    return null;
+                }
+            }
+
+            int startHP = base[0] + growth[0] * level;
+
+            return new Pokemon(name, level, xp,
+                    startHP, base[0], growth[0],
+                    base[1], growth[1],
+                    base[2], growth[2],
+                    base[3], growth[3],
+                    new String[0], 0, 0, 0,
+                    moveIndexes, type);
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid number in pokemon line \"" + line + "\": " + e.getMessage());
+            return null;
+        }
+    }
+
+    private static int[] parseInts(String text) {
+        String[] pieces = text.split(",");
+        int[] numbers = new int[pieces.length];
+        for (int i = 0; i < pieces.length; i++) {
+            numbers[i] = Integer.parseInt(pieces[i].trim());
+        }
+        return numbers;
     }
 
     public static Move getMove(int movePosition){
         return moveCatalog[movePosition].copy();
     }
 
-    public double getBalance(){
+    public static double getBalance(){
         return bankBalance;
     }
 
-    public static Pokemon(int pokemonPosition){
+    public static Pokemon getPokemon(int pokemonPosition) {
         return pokemons[pokemonPosition].copy();
     }
 
-    public String[] getAvailableMoves(){
-        return String[];
+    public static String[] getAvailableMoves() {
+        return Arrays.copyOf(moveNames, numbMoves);
     }
+
+    // create moveShop
+    public static Object[][] getShopRows() {
+        Object[][] rows = new Object[shopLines.size()][];
+        for (int i = 0; i < rows.length; i++) {
+            String[] p = shopLines.get(i).split(";");   // name;kind;type;power;maxPP
+            rows[i] = new Object[]{p[0], p[2], p[3], p[4], shopPrices.get(i)};
+        }
+        return rows;
     }
+
+    public static int getShopPrice(int row) {
+        return shopPrices.get(row);
+    }
+
+    public static Pokemon[] loadAllPokemons() {
+        return Arrays.copyOf(pokemons, numbPokemons);
+    }
+
+    private static boolean canLearn(String pokemonType, String moveType) {
+        if (moveType.equalsIgnoreCase("None")) {
+            return true;
+        }
+        String allowed = switch (pokemonType.toLowerCase()) {
+            case "fire" -> "fire,ground,grass";
+            case "water" -> "water,ground,grass,rock";
+            case "grass" -> "grass,ground";
+            case "ground" -> "ground,rock,fire";
+            case "rock" -> "ground,grass,rock,fire";
+            default -> "";
+        };
+        return Arrays.asList(allowed.split(",")).contains(moveType.toLowerCase());
+    }
+
+    public static boolean savePokemon(Pokemon p) {
+        ArrayList<String> lines = readLines(POKEMONS_FILE);
+        for (int i = 0; i < lines.size(); i++) {
+            String[] parts = lines.get(i).split(";", -1);
+            if (parts.length == 7 && parts[0].trim().equalsIgnoreCase(p.getName())) {
+                parts[1] = String.valueOf(p.getLevel());
+                parts[2] = String.valueOf(p.getXP());
+                parts[5] = Arrays.toString(p.getMovesIdx()).replaceAll("[\\[\\] ]", "");
+                lines.set(i, String.join(";", parts));
+            }
+        }
+        try {
+            Files.write(Path.of(POKEMONS_FILE), lines);
+        } catch (IOException e) {
+            System.out.println("Could not save " + p.getName() + ": " + e.getMessage());
+            return false;
+        }
+        addOrUpdatePokemonSlot(p.copy());   // keeps the loaded list up to date
+        return true;
+    }
+
+    public static boolean setBalance(double amount) {
+        try {
+            Files.writeString(Path.of(BALANCE_FILE), String.valueOf(amount));
+        } catch (IOException e) {
+            System.out.println("Could not save the balance: " + e.getMessage());
+            return false;
+        }
+        bankBalance = amount;
+        return true;
+    }
+
+    public static String buyMove(int row, Pokemon p) {
+        Move move = shopMoves.get(row);
+        int price = shopPrices.get(row);
+        int index = findMoveIndex(move.getName());
+
+        if (bankBalance < price) return "Not enough pokecoins!";
+        if (p.getMovesIdx().length >= 6) return p.getName() + " already has the max number of moves.";
+        for (int known : p.getMovesIdx()) {
+            if (known == index) return p.getName() + " already knows this move.";
+        }
+        if (!canLearn(p.getType(), shopLines.get(row).split(";")[2])) {
+            return p.getName() + " can't learn this type of move.";
+        }
+        if (index < 0 && numbMoves >= MAX_MOVES) return "The move list is full.";
+
+        try {
+            if (index < 0) {
+                Files.writeString(Path.of(MOVES_FILE),
+                        System.lineSeparator() + shopLines.get(row), StandardOpenOption.APPEND);
+                addOrUpdateMoveSlot(move.copy());
+                index = findMoveIndex(move.getName());
+            }
+            p.addMove(index);
+            if (!savePokemon(p) || !setBalance(bankBalance - price)) {
+                return "Could not save the purchase.";
+            }
+        } catch (IOException e) {
+            return "Could not save the purchase: " + e.getMessage();
+        }
+        return null;
+    }
+
+    public static void main(String[] args) {
+        Storage.initFromFile();
+
+        // temporary test
+        System.out.println(String.join(", ", Storage.getAvailableMoves()));
+        System.out.println(Storage.getPokemon(0).getName());
+
+        // ... the rest of your main
+    }
+
+    public static void updateBalance(int i) {
+
+        // increase bank money and writes the new value in the balance file
+        double newBalance = bankBalance + i;
+        try {
+            Files.writeString(Path.of(BALANCE_FILE), String.valueOf(newBalance));
+            bankBalance = newBalance;
+        } catch (IOException e) {
+            System.out.println("Could not save the balance: " + e.getMessage());
+        }
+    }
+
+    public static boolean nameExists(String name){
+        return findPokemonIndex(name.trim()) >= 0;
+    }
+}
 

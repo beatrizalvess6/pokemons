@@ -1,0 +1,6 @@
+Fire Punch;Damage;Fire;75;15;300
+Water Pulse;Damage;Water;60;20;250
+Leaf Blade;Damage;Grass;90;10;450
+Earthquake;Damage;Ground;100;10;500
+Rock Slide;Damage;Rock;75;10;300
+Synthesis;Healing;None;40;5;400
