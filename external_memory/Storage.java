@@ -111,7 +111,7 @@ public class Storage {
         }
     }
 
-    public static double readBalance() {
+    public static int readBalance() {
         ArrayList<String> lines = readLines(BALANCE_FILE);
         if (!lines.isEmpty()) {
             String raw = lines.get(0).trim();
