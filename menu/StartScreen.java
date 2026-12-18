@@ -3,6 +3,7 @@ package menu;
 // imports
 import battle.UserPicked;
 import external_memory.Storage;
+import static external_memory.Storage.getBalance;
 
 import javax.swing.*;
 import java.awt.*;
@@ -81,7 +82,6 @@ public class StartScreen {
         creditsButton.addActionListener(e -> showCredits());
     }
 
-    private int getBalance() {return storage.getBalance();}
     private void refreshBalance() {
         balanceLabel.setText("Balance: " + getBalance() + " pokecoins.");
     }

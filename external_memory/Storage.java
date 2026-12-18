@@ -54,9 +54,9 @@ public class Storage {
     private static int numbMoves = 0;
 
     //  initialize the bank balance as zero
-    private static double bankBalance = 0.0;
+    private static int bankBalance = 0;
 
-    // initialize the moves in the shop, theirprice
+    // initialize the moves in the shop, their price
     private static final ArrayList<Move> shopMoves = new ArrayList<Move>();
     private static final ArrayList<Integer> shopPrices = new ArrayList<Integer>();
     private static final ArrayList<String> shopLines = new ArrayList<String>();
@@ -117,7 +117,7 @@ public class Storage {
             String raw = lines.get(0).trim();
             if (!raw.isEmpty()) {
                 try {
-                    bankBalance = Double.parseDouble(raw);
+                    bankBalance = Integer.parseInt(raw);
                 } catch (NumberFormatException e) {
                     System.out.println("Invalid balance format: " + e.getMessage());
                 }
@@ -323,7 +323,7 @@ public class Storage {
         return moveCatalog[movePosition].copy();
     }
 
-    public static double getBalance(){
+    public static int getBalance(){
         return bankBalance;
     }
 

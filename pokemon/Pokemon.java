@@ -9,7 +9,7 @@ public class Pokemon {
     String name;
     String type;
     int level;
-    double XP;
+    int XP;
     int HP;
     int maxHP;
     int HPGrowth;
@@ -27,7 +27,7 @@ public class Pokemon {
     Move[] moves;
 
 
-    public Pokemon(String name, int level, double XP, int HP, int maxHP, int HPGrowth,
+    public Pokemon(String name, int level, int XP, int HP, int maxHP, int HPGrowth,
                    int atk, int atkGrowth, int def, int defGrowth, int spd,
                    int spdGrowth, String[] status, int poisonRounds, int paralysisRounds,
                    int weakenRounds, int[] movesIdx, String type) {
@@ -130,12 +130,10 @@ public class Pokemon {
         this.weakenRounds = weakenRounds;
     }
 
-    public void decrementPoisonRounds(){
+    public void decrementRounds(){
         this.poisonRounds = Math.max(0, this.poisonRounds-1);
-    }
-
-    public void decrementParalysisRounds(){
         this.paralysisRounds = Math.max(0, this.paralysisRounds -1);
+        this.weakenRounds = Math.max(0, this.weakenRounds - 1);
     }
 
     public void resetHP() {
@@ -143,25 +141,18 @@ public class Pokemon {
         HP = getMaxHP();
     }
 
-    public void decrementWeakenRounds(){
-        // to handle when the weaken rounds are already zero
-        // although that should be checked before using this
-        // but it wont throw an error if not handled
-        this.weakenRounds = Math.max(0, this.weakenRounds - 1);
+    public void levelUp() {
+        this.level += 1;
     }
 
-    public void setLevel(int level) {
-        this.level = level;
-    }
-
-    public void setXP(double XP) {
-        this.XP = XP;
+    public void updateXP(int XP) {
+        this.XP = this.XP+XP;
     }
 
     public void checkLevelUp(){
-        if (this.XP>100 && this.level<20){
-            setLevel(this.level+1);
-            setXP(this.XP-100);
+        if (this.XP>=100 && this.level<20){
+            levelUp();
+            updateXP(-100);
         }
     }
 

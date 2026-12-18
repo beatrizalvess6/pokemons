@@ -8,7 +8,7 @@ public abstract class Battle {
     private boolean win; // did the user's pokemon win the battle
     private Storage storage;
 
-    Battle(){
+    public Battle(){
         this.round = 0; // round becomes 1 when the battle starts
         this.finish = false; // battle cannot start and be finished
         this.win = false; // battle cannot start and have a winner
