@@ -277,7 +277,7 @@ public class Storage {
         try {
             String name = parts[0].trim();
             int level = Integer.parseInt(parts[1].trim());
-            double xp = Double.parseDouble(parts[2].trim());
+            int xp = Integer.parseInt(parts[2].trim());
             int[] base = parseInts(parts[3]);
             int[] growth = parseInts(parts[4]);
             int[] moveIndexes = parseInts(parts[5]);
@@ -389,7 +389,7 @@ public class Storage {
         return true;
     }
 
-    public static boolean setBalance(double amount) {
+    public static boolean setBalance(int amount) {
         try {
             Files.writeString(Path.of(BALANCE_FILE), String.valueOf(amount));
         } catch (IOException e) {
@@ -445,7 +445,7 @@ public class Storage {
     public static void updateBalance(int i) {
 
         // increase bank money and writes the new value in the balance file
-        double newBalance = bankBalance + i;
+        int newBalance = bankBalance + i;
         try {
             Files.writeString(Path.of(BALANCE_FILE), String.valueOf(newBalance));
             bankBalance = newBalance;
