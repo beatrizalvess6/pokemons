@@ -389,17 +389,6 @@ public class Storage {
         return true;
     }
 
-    public static boolean setBalance(int amount) {
-        try {
-            Files.writeString(Path.of(BALANCE_FILE), String.valueOf(amount));
-        } catch (IOException e) {
-            System.out.println("Could not save the balance: " + e.getMessage());
-            return false;
-        }
-        bankBalance = amount;
-        return true;
-    }
-
     public static String buyMove(int row, Pokemon p) {
         Move move = shopMoves.get(row);
         int price = shopPrices.get(row);
@@ -423,7 +412,7 @@ public class Storage {
                 index = findMoveIndex(move.getName());
             }
             p.addMove(index);
-            if (!savePokemon(p) || !setBalance(bankBalance - price)) {
+            if (!savePokemon(p) || !updateBalance(-price)) {
                 return "Could not save the purchase.";
             }
         } catch (IOException e) {
@@ -442,16 +431,18 @@ public class Storage {
         // ... the rest of your main
     }
 
-    public static void updateBalance(int i) {
+    public static boolean updateBalance(int i) {
 
         // increase bank money and writes the new value in the balance file
         int newBalance = bankBalance + i;
         try {
             Files.writeString(Path.of(BALANCE_FILE), String.valueOf(newBalance));
-            bankBalance = newBalance;
         } catch (IOException e) {
             System.out.println("Could not save the balance: " + e.getMessage());
+            return false;
         }
+        bankBalance = newBalance;
+        return true;
     }
 
     public static boolean nameExists(String name){

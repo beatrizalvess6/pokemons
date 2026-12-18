@@ -153,6 +153,7 @@ public class Pokemon {
         if (this.XP>=100 && this.level<20){
             levelUp();
             updateXP(-100);
+            Storage.savePokemon(this);
         }
     }
 
