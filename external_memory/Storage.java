@@ -217,13 +217,17 @@ public class Storage {
         return -1;
     }
 
-    private static String getMoveName(Move move) {
+    public static String getMoveName(Move move) {
         return move.getName();
     }
 
-    private static String getPokemonName(Pokemon pokemon) {
+    public static String getPokemonName(Pokemon pokemon) {
         return pokemon.getName();
     }
+
+    public static int getNumPokemons() {return numbPokemons;}
+
+    public static int getMaxPokemons() {return MAX_POKEMONS;}
 
     // name;kind;type;power or effect;maxPP
     private static Move parseMoveLine(String line) {

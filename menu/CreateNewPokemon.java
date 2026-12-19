@@ -1,55 +1,58 @@
 package menu;
 
-import pokemon.*;
+// imports
+import external_memory.Storage;
 import moves.*;
-import external_memory.*;
+import pokemon.*;
 
-// imports - io
-import java.io.File;
-import java.io.IOException;
-
-// imports - swing
 import javax.imageio.ImageIO;
 import javax.swing.*;
-
-// imports - awt & util
-import java.awt.GridLayout;
-import java.awt.BorderLayout;
-import java.awt.image.BufferedImage;
+import java.awt.*;
 import java.awt.geom.AffineTransform;
-import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 
 public class CreateNewPokemon {
 
+    /**
+     * This class creates a form for the user to create a new pokemon.
+     * The user can enter the name, type, stats, growth values and moves,
+     * select a sprite, and save the pokemon to the Storage class.
+     * It also includes some validations of the information inserted
+     * before creating and saving the pokemon.
+     */
+
+    // dimensions of the dialog
     private static final int WINDOW_WIDTH = 480;
     private static final int WINDOW_HEIGHT = 720;
-    private static final String FOLDER_FOR_SPRITES = "sprites";
-    private static final String FOLDER_FOR_MIRRORED_SPRITES = "sprites_mirrored";
 
     private JDialog dialog;
     private JTextField nameField;
-    private JComboBox<Type> typeBox;
+    private JComboBox<String> typeBox;
 
-    private JTextField hpField;
-    private JTextField hpGrowthField;
-    private JTextField atkField;
-    private JTextField atkGrowthField;
-    private JTextField defField;
-    private JTextField defGrowthField;
-    private JTextField spdField;
-    private JTextField spdGrowthField;
+    // all the types a pokemon can be
+    private Type[] allTypes = Type.allTypes();
 
-    private JComboBox<Move>[] moveBoxes;
+    // index 0 = HP, 1 = Attack, 2 = Defense, 3 = Speed
+    private String[] statNames = {"HP", "Attack", "Defense", "Speed"};
+    private JTextField[] statFields = new JTextField[4];
+    private JTextField[] growthFields = new JTextField[4];
+
+    // dropdown boxes to select the moves the pokemon can have
+    private ArrayList<JComboBox<String>> moveBoxes = new ArrayList<JComboBox<String>>();
+
+    // positions (the indexes) in the Storage move list of the moves this type can have
+    private ArrayList<Integer> allowedMoves = new ArrayList<Integer>();
+
     private File sprite;
     private JLabel spriteLabel;
     private JLabel preview;
 
-    // private Storage storage;
-
+    // CONSTRUCTOR: creates the dialog window and the form
     public CreateNewPokemon(StartScreen screen) {
 
         dialog = new JDialog(screen.getFrame(), "New pokemon", true);
@@ -59,70 +62,67 @@ public class CreateNewPokemon {
         createForm();
     }
 
+    // displays this window
     public void show() {
         dialog.setVisible(true);
     }
 
-    private void addField(JPanel panel, String label, JTextField field) {
-        panel.add(new JLabel(label));
-        panel.add(field);
-    }
-
+    // creates and organizes all of the buttons and fields on the dialog window
     private void createForm() {
-        JPanel formPanel = new JPanel(new GridLayout());
+        JPanel formPanel = new JPanel(new GridLayout(0, 2, 5, 5));
+        formPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
+        // name
         nameField = new JTextField();
-        addField(formPanel, "Pokemon name:", nameField);
+        formPanel.add(new JLabel("Pokemon name:"));
+        formPanel.add(nameField);
 
-        typeBox = new JComboBox<>();
-        for (int i = 0; i < Type.allTypes().length; i++) {
-            typeBox.addItem(Type.allTypes()[i]);
+        // type
+        typeBox = new JComboBox<String>();
+        for (int i = 0; i < allTypes.length; i++) {
+            typeBox.addItem(allTypes[i].getName());
         }
         formPanel.add(new JLabel("Pokemon type:"));
         formPanel.add(typeBox);
 
-        hpField = new JTextField();
-        hpGrowthField = new JTextField();
-        atkField = new JTextField();
-        atkGrowthField = new JTextField();
-        defField = new JTextField();
-        defGrowthField = new JTextField();
-        spdField = new JTextField();
-        spdGrowthField = new JTextField();
-
-        addField(formPanel, "HP (Hit Points):", hpField);
-        addField(formPanel, "HP Growth:", hpGrowthField);
-        addField(formPanel, "Attack:", atkField);
-        addField(formPanel, "Attack Growth:", atkGrowthField);
-        addField(formPanel, "Defense:", defField);
-        addField(formPanel, "Defense Growth:", defGrowthField);
-        addField(formPanel, "Speed:", spdField);
-        addField(formPanel, "Speed Growth:", spdGrowthField);
-
-        moveBoxes = (JComboBox<Move>[]) new JComboBox[4];
+        // stats and growths
         for (int i = 0; i < 4; i++) {
-            moveBoxes[i] = new JComboBox<>();
-            formPanel.add(new JLabel("Move " + (i + 1) + ":"));
-            formPanel.add(moveBoxes[i]);
+            statFields[i] = new JTextField();
+            growthFields[i] = new JTextField();
+            formPanel.add(new JLabel(statNames[i] + ":"));
+            formPanel.add(statFields[i]);
+            formPanel.add(new JLabel(statNames[i] + " growth:"));
+            formPanel.add(growthFields[i]);
         }
 
+        // 4 moves
+        for (int i = 0; i < 4; i++) {
+            JComboBox<String> box = new JComboBox<String>();
+            moveBoxes.add(box);
+            formPanel.add(new JLabel("Move " + (i + 1) + ":"));
+            formPanel.add(box);
+        }
         refreshMoveChoices();
+        // when the type changes, the allowed moves change too
         typeBox.addActionListener(e -> refreshMoveChoices());
 
-        JButton spriteButton = new JButton("Select Sprite");
+        // sprite
+        JButton spriteButton = new JButton("Select Sprite (.gif)");
+        spriteButton.addActionListener(e -> selectSprite());
         spriteLabel = new JLabel("No sprite selected");
         preview = new JLabel();
-        spriteButton.addActionListener(e -> selectSprite());
         formPanel.add(new JLabel("Sprite:"));
         formPanel.add(spriteButton);
         formPanel.add(spriteLabel);
         formPanel.add(preview);
 
-        JPanel bottomPanel = new JPanel();
+        // save and cancel
         JButton saveButton = new JButton("Save Pokemon");
         JButton cancelButton = new JButton("Cancel");
         saveButton.addActionListener(e -> savePokemon());
         cancelButton.addActionListener(e -> dialog.dispose());
+
+        JPanel bottomPanel = new JPanel();
         bottomPanel.add(saveButton);
         bottomPanel.add(cancelButton);
 
@@ -130,123 +130,144 @@ public class CreateNewPokemon {
         dialog.add(bottomPanel, BorderLayout.SOUTH);
     }
 
+    // fills the 4 move boxes with the moves the selected type can have
     private void refreshMoveChoices() {
-        Type type = (Type) typeBox.getSelectedItem();
-        if (type == null) { return;}
+        Type type = allTypes[typeBox.getSelectedIndex()];
 
+        allowedMoves.clear();
         int totalMoves = Storage.getAvailableMoves().length;
 
-        for (int i = 0; i < moveBoxes.length; i++) {
-            moveBoxes[i].removeAllItems();   // clear the old choices
-
-            for (int j = 0; j < totalMoves; j++) {
-                Move move = Storage.getMove(j);
-
-                // healing and status moves have no type, so any pokemon can have them
-                if (!(move instanceof DamageMove) || type.canHave((DamageMove) move)) {
-                    moveBoxes[i].addItem(move);
-                }
+        for (int j = 0; j < totalMoves; j++) {
+            Move move = Storage.getMove(j);
+            // healing and status moves have no type, so every pokemon can have them
+            boolean allowed = true;
+            if (move instanceof DamageMove) {
+                allowed = type.canHave((DamageMove) move);
+            }
+            if (allowed) {
+                allowedMoves.add(j);
             }
         }
 
+        for (int i = 0; i < moveBoxes.size(); i++) {
+            JComboBox<String> box = moveBoxes.get(i);
+            box.removeAllItems();
+
+            for (int k = 0; k < allowedMoves.size(); k++) {
+                Move move = Storage.getMove(allowedMoves.get(k));
+                box.addItem(moveText(move));
+            }
+
+            // start with different moves in each box
+            if (i < allowedMoves.size()) {
+                box.setSelectedIndex(i);
+            }
+        }
     }
 
+    // text shown in the move boxes
+    private String moveText(Move move) {
+        if (move instanceof DamageMove) {
+            DamageMove damageMove = (DamageMove) move;
+            return move.getName() + " (" + damageMove.getType()
+                    + ", power " + damageMove.getPower() + ")";
+        }
+        return move.getName();
+    }
+
+    // opens a file chooser so the user can select the sprite they want
+    // and they can preview it
     private void selectSprite() {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Choose a sprite for your Pokemon");
         chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
                 "GIF Images", "gif"));
 
-        int result = chooser.showOpenDialog(frame);
+        int result = chooser.showOpenDialog(dialog);
         if (result == JFileChooser.APPROVE_OPTION) {
             sprite = chooser.getSelectedFile();
             spriteLabel.setText(sprite.getName());
+
             ImageIcon image = new ImageIcon(sprite.getPath());
-            preview.setIcon(new ImageIcon(image.getImage()));
+            preview.setIcon(new ImageIcon(
+                    image.getImage().getScaledInstance(96, 96, Image.SCALE_DEFAULT)));
         }
     }
 
-    // validations
-    private boolean isValidNumber(JTextField field, String fieldName) {
+    // VALIDATIONS
+
+    // 1. checking if a field has a valid int (the min depends on the field: base or growth)
+    private boolean isValidInt(JTextField field, String fieldName, int minimum) {
         try {
             int value = Integer.parseInt(field.getText().trim());
-            if (value <= 0) {
+            if (value < minimum) {
                 JOptionPane.showMessageDialog(dialog,
-                        fieldName + " must be positive (> 0).");
+                        fieldName + " must be at least " + minimum + ".");
                 return false;
             }
             return true;
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(dialog,
-                    fieldName + " must be an integer."
-            );
+            JOptionPane.showMessageDialog(dialog, fieldName + " must be an integer.");
             return false;
         }
     }
 
-    private boolean isValidGrowth(JTextField field, String fieldName) {
-
-        try {
-            int value = Integer.parseInt(field.getText().trim());
-            if (value < 0) {
-                JOptionPane.showMessageDialog(
-                        dialog,
-                        fieldName + " can't be negative.");
-                return false;
-            }
-            return true;
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(
-                    dialog,
-                    fieldName + " must be an integer.");
-            return false;
-        }
-    }
-
+    // checking if all base and growth values are valid
     private boolean areValidStats() {
-        return isValidNumber(hpField, "HP")
-                && isValidGrowth(hpGrowthField, "HP Growth")
-                && isValidNumber(atkField, "Attack")
-                && isValidGrowth(atkGrowthField, "Attack Growth")
-                && isValidNumber(defField, "Defense")
-                && isValidGrowth(defGrowthField, "Defense Growth")
-                && isValidNumber(spdField, "Speed")
-                && isValidGrowth(spdGrowthField, "Speed Growth");
+        for (int i = 0; i < 4; i++) {
+            // base stats have to be > 0, growths can be 0
+            if (!isValidInt(statFields[i], statNames[i], 1)) {
+                return false;
+            }
+            if (!isValidInt(growthFields[i], statNames[i] + " growth", 0)) {
+                return false;
+            }
+        }
+        return true;
     }
 
+    // 2. checking if the name the user wants to give the pokemon is valid
+    // a valid name means it's not empty, can only have letters and numbers
+    // (bc this will be used when creating the files) and there isn't already
+    // a pokemon with the same name
     private boolean isValidName() {
         String name = nameField.getText().trim();
+
         if (name.isEmpty()) {
-            JOptionPane.showMessageDialog(frame,
-                    "Name cannot be empty."
-            );
+            JOptionPane.showMessageDialog(dialog, "Name can't be empty.");
             return false;
         }
 
+        // only letters and numbers, because the name is used in the files
+        for (int i = 0; i < name.length(); i++) {
+            if (!Character.isLetterOrDigit(name.charAt(i))) {
+                JOptionPane.showMessageDialog(dialog,
+                        "The name can only have letters and numbers (no spaces).");
+                return false;
+            }
+        }
         if (Storage.nameExists(name)) {
-            JOptionPane.showMessageDialog(
-                    frame,
-                    "A Pokemon with the same name already exists."
-            );
+            JOptionPane.showMessageDialog(dialog,
+                    "A Pokemon with the same name already exists.");
             return false;
         }
         return true;
     }
-    private boolean validMoves() {
+
+    // 3. checking that the user selected all the 4 moves and none are repeated
+    private boolean areValidMoves() {
         for (int i = 0; i < 4; i++) {
-            if (moveBoxes[i].getSelectedItem() == null) {
-                JOptionPane.showMessageDialog(
-                        dialog,
-                        "Select all 4 moves.");
+            if (moveBoxes.get(i).getSelectedIndex() < 0) {
+                JOptionPane.showMessageDialog(dialog, "Select all 4 moves.");
                 return false;
             }
-            Move selectedMove = (Move) moveBoxes[i].getSelectedItem();
+        }
+        // comparing every move with the ones before it
+        for (int i = 0; i < 4; i++) {
             for (int j = 0; j < i; j++) {
-                Move prevMove = (Move) moveBoxes[j].getSelectedItem();
-                if (selectedMove.getName().equals(prevMove.getName())) {
-                    JOptionPane.showMessageDialog(
-                            dialog,
-                            "You cannot select the same move twice.");
+                if (moveBoxes.get(i).getSelectedIndex() == moveBoxes.get(j).getSelectedIndex()) {
+                    JOptionPane.showMessageDialog(dialog,
+                            "You can't select the same move twice.");
                     return false;
                 }
             }
@@ -254,127 +275,122 @@ public class CreateNewPokemon {
         return true;
     }
 
-    private void flipSprite(String originalPath, String outputPath)
-            throws IOException {
+    // this mirrors the sprite horizontally so two pokemons can be facing each other in the battles
+    private void flipSprite(String originalPath, String outputPath) throws IOException {
         BufferedImage image = ImageIO.read(new File(originalPath));
-        if (image == null) {throw new IOException("Invalid or unsupported image.");}
+        if (image == null) {
+            throw new IOException("Invalid or unsupported image.");
+        }
         int width = image.getWidth();
         int height = image.getHeight();
 
-        BufferedImage flipped = new BufferedImage(
-                width,
-                height,
-                BufferedImage.TYPE_INT_ARGB);
-
+        BufferedImage flipped = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2d = flipped.createGraphics();
 
         AffineTransform transform = new AffineTransform();
-
         transform.translate(width, 0);
         transform.scale(-1, 1);
         g2d.drawImage(image, transform, null);
         g2d.dispose();
+
         Files.createDirectories(Path.of(outputPath).getParent());
-        ImageIO.write(flipped, "gif", new File(outputPath));
-    }
-
-    private String saveSprite(String pokemonName) {
-        try {
-            Path originalFolder = Path.of(FOLDER_FOR_SPRITES);
-            Path mirroredFolder = Path.of(FOLDER_FOR_MIRRORED_SPRITES);
-
-            Files.createDirectories(originalFolder);
-            Files.createDirectories(mirroredFolder);
-            String fileName = pokemonName.toLowerCase() + ".gif";
-
-            Path originalPath = originalFolder.resolve(fileName);
-            Path mirroredPath = mirroredFolder.resolve(fileName);
-
-            Files.copy(
-                    sprite.toPath(),
-                    originalPath,
-                    StandardCopyOption.REPLACE_EXISTING);
-
-            flipSprite(
-                    originalPath.toString(),
-                    mirroredPath.toString()
-            );
-
-            return originalPath.toString();
-
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(
-                    dialog,
-                    "Could not save the sprite: " + e.getMessage());
-            return null;
+        boolean written = ImageIO.write(flipped, "gif", new File(outputPath));
+        if (!written) {
+            throw new IOException("Couldn't write the mirrored sprite.");
         }
     }
 
+    // copies the sprite to the sprites folder and creates the mirrored one
+    private boolean saveSprites(String name) {
+        try {
+            String originalPath = "external_memory/sprites/" + name + ".gif";
+            String mirroredPath = "external_memory/mirrored_sprites/" + name + ".gif";
+
+            Files.createDirectories(Path.of("external_memory/sprites"));
+            Files.createDirectories(Path.of("external_memory/mirrored_sprites"));
+
+            flipSprite(originalPath, mirroredPath);
+            return true;
+
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(dialog,
+                    "Couldn't save the sprite: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // this calls all the validation methods to check if the info the user gave is valid
+    // and creates the pokemon
     private void savePokemon() {
-        // is the name valid ???
-        if (!isValidName()) { return;}
-
-        // are all the stats valid ???
-        if (!areValidStats()) { return;}
-
-        // user selected all moves ???
-        if (!validMoves()) {return;}
-
-        // is the sprite the user selected valid ???
+        // is the name valid??
+        if (!isValidName()) {
+            return;
+        }
+        // are the stats valid (according to their diff min values)??
+        if (!areValidStats()) {
+            return;
+        }
+        // did the user selected 4 diff moves??
+        if (!areValidMoves()) {
+            return;
+        }
+        // did the user provide a valid sprite for the pokemon???
         if (sprite == null) {
-            JOptionPane.showMessageDialog(
-                    dialog,
+            JOptionPane.showMessageDialog(dialog,
                     "Please select a Pokemon sprite.");
             return;
         }
 
-        // get info from the form
+        // reading everything from the form
         String name = nameField.getText().trim();
-        Type type = (Type) typeBox.getSelectedItem();
+        String type = allTypes[typeBox.getSelectedIndex()].getName();
 
-        int hp = Integer.parseInt(hpField.getText().trim());
-        int hpGrowth = Integer.parseInt(hpGrowthField.getText().trim());
+        int[] base = new int[4];
+        int[] growth = new int[4];
 
-        int atk = Integer.parseInt(atkField.getText().trim());
-        int atkGrowth = Integer.parseInt(atkGrowthField.getText().trim());
-
-        int def = Integer.parseInt(defField.getText().trim());
-        int defGrowth = Integer.parseInt(defGrowthField.getText().trim());
-
-        int spd = Integer.parseInt(spdField.getText().trim());
-        int spdGrowth = Integer.parseInt(spdGrowthField.getText().trim());
-
-        // save the sprite
-        String spritePath = saveSprite(name);
-
-        if (spritePath == null) {return;}
-
-        String mirroredPath = FOLDER_FOR_MIRRORED_SPRITES + "/" +
-                name.toLowerCase() + ".gif";
-
-        Move[] moves = new Move[4];
         for (int i = 0; i < 4; i++) {
-            Move selectedMove = (Move) moveBoxes[i].getSelectedItem();
-            moves[i] = selectedMove.copy();
+            base[i] = Integer.parseInt(statFields[i].getText().trim());
+            growth[i] = Integer.parseInt(growthFields[i].getText().trim());
         }
 
-        Pokemon p = new Pokemon(
-                name,
-                type,
-                hp, hpGrowth,
-                atk, atkGrowth,
-                def, defGrowth,
-                spd, spdGrowth,
-                spritePath,
-                mirroredPath,
-                moves);
+        // this is to get this indexes of the moves the user selected from the original
+        // move list that is in the Storage class
+        int[] moveIdx = new int[4];
 
-        Storage.savePokemon(p);
-        JOptionPane.showMessageDialog(
-                dialog,
+        for (int i = 0; i < 4; i++) {
+            int selected = moveBoxes.get(i).getSelectedIndex();
+            moveIdx[i] = allowedMoves.get(selected);
+        }
+
+        // this creates the pokemon with the info provided
+        // the pokemon starts at level 1 and XP 0
+        // and the rounds for the status moves default to 0
+        Pokemon pokemon = new Pokemon(
+                name, 1, 0,
+                base[0], base[0], growth[0],
+                base[1], growth[1],
+                base[2], growth[2],
+                base[3], growth[3],
+                new String[0], 0, 0, 0,
+                moveIdx, type
+        );
+
+        // storing the new pokemon in Storage
+        boolean saved = Storage.savePokemon(pokemon);
+
+        // saving the sprites
+        if (!saveSprites(name)) {
+            return;
+        }
+
+        if (!saved) {
+            JOptionPane.showMessageDialog(dialog, "Couldn't save the pokemon.");
+            return;
+        }
+
+        JOptionPane.showMessageDialog(dialog,
                 name + " was created successfully!");
 
         dialog.dispose();
-
     }
 }
