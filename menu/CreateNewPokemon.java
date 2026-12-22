@@ -309,6 +309,8 @@ public class CreateNewPokemon {
             Files.createDirectories(Path.of("external_memory/sprites"));
             Files.createDirectories(Path.of("external_memory/mirrored_sprites"));
 
+            Files.copy(sprite.toPath(), Path.of(originalPath),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             flipSprite(originalPath, mirroredPath);
             return true;
 
@@ -375,13 +377,14 @@ public class CreateNewPokemon {
                 moveIdx, type
         );
 
-        // storing the new pokemon in Storage
-        boolean saved = Storage.savePokemon(pokemon);
-
         // saving the sprites
         if (!saveSprites(name)) {
             return;
         }
+
+        // storing the new pokemon in Storage
+        boolean saved = Storage.savePokemon(pokemon);
+
 
         if (!saved) {
             JOptionPane.showMessageDialog(dialog, "Couldn't save the pokemon.");
