@@ -452,5 +452,38 @@ public class Storage {
     public static boolean nameExists(String name){
         return findPokemonIndex(name.trim()) >= 0;
     }
+
+    public static String getSpritePath(String name){
+        String path = SPRITES_DIR + "/" + name.trim().toLowerCase() + ".gif";
+        return path;
+    }
+
+    // returns null on success, or an error message
+    public static String createPokemon(String name, int[] base, int[] growth,
+                                       int[] moves, String type) {
+        if (nameExists(name)) return "That Pokemon already exists.";
+        if (numbPokemons >= MAX_POKEMONS) return "The Pokemon list is full.";
+
+        // name;level;xp;stats;growths;moves;type
+        String line = String.join(";", name, "1", "0",
+                joinInts(base), joinInts(growth), joinInts(moves), type);
+
+        Pokemon pokemon = parsePokemonLine(line);
+        if (pokemon == null) return "Invalid Pokemon data.";
+
+        try {
+            Files.writeString(Path.of(POKEMONS_FILE), System.lineSeparator() + line,
+                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            return "Could not save the Pokemon: " + e.getMessage();
+        }
+        addOrUpdatePokemonSlot(pokemon);
+        return null;
+    }
+
+    private static String joinInts(int[] numbers) {
+        return Arrays.toString(numbers).replaceAll("[\\[\\] ]", "");
+    }
+
 }
 

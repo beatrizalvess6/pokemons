@@ -382,18 +382,14 @@ public class CreateNewPokemon {
             return;
         }
 
-        // storing the new pokemon in Storage
-        boolean saved = Storage.savePokemon(pokemon);
-
-
-        if (!saved) {
-            JOptionPane.showMessageDialog(dialog, "Couldn't save the pokemon.");
+        String error = Storage.createPokemon(name, base, growth, moveIdx, type);
+        if (error != null) {
+            JOptionPane.showMessageDialog(dialog, error);
             return;
         }
 
-        JOptionPane.showMessageDialog(dialog,
-                name + " was created successfully!");
-
+        JOptionPane.showMessageDialog(dialog, name + " was created successfully!");
         dialog.dispose();
+
     }
 }

@@ -61,7 +61,7 @@ public class Pokemon {
         return level;
     }
 
-    public double getXP() {
+    public int getXP() {
         return XP;
     }
 
