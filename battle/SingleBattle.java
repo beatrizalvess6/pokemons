@@ -1,8 +1,7 @@
 package battle;
 import external_memory.Storage;
 import pokemon.Pokemon;
-import static moves.StatusEffect.applyPoisonDamage;
-import static moves.StatusEffect.isParalysed;
+import moves.StatusEffect;
 
 public abstract class SingleBattle extends Battle{
     private String last_message; // message that should be shown on the battle screen
@@ -61,7 +60,7 @@ public abstract class SingleBattle extends Battle{
     }
 
     public void playTurn(Pokemon player){
-        if (!isParalysed(player)) {
+        if (!StatusEffect.isParalysed(player)) {
             //if(player==getUserPok()){
             //user picks move
             //else computer picks random move
@@ -70,7 +69,7 @@ public abstract class SingleBattle extends Battle{
         // refresh battle screen
         if(isOver()){ return;}
         if(player.getPoisonRounds()>0){
-            applyPoisonDamage(player);
+            StatusEffect.applyPoisonDamage(player);
         }
         player.decrementRounds();
         // refresh battle screen

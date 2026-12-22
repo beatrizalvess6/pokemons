@@ -115,8 +115,7 @@ public class MoveShop {
 
         // this displays all of the stored pokemons and completes the purchase when
         // one is selected
-        DisplayPokemons grid = new DisplayPokemons(
-                Storage.loadAllPokemons(),
+        DisplayPokemons grid = new DisplayPokemons(Storage.loadAllPokemons(),
                 p -> {picker.dispose(); completePurchase(row, p);});
 
         // to go back to the main menu WITHOUT completing the purchase

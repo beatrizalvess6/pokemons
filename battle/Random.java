@@ -1,8 +1,7 @@
 package battle;
 
 import java.util.Arrays;
-
-import static external_memory.Storage.loadAllPokemons;
+import external_memory.Storage;
 
 public class Random extends SingleBattle{
     public Random(){
@@ -10,6 +9,6 @@ public class Random extends SingleBattle{
     }
 
     public void pickPokemon(){
-        System.out.print(Arrays.toString(loadAllPokemons()));
+        System.out.print(Arrays.toString(Storage.loadAllPokemons()));
     }
 }

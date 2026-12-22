@@ -11,7 +11,7 @@ public abstract class Move {
     protected Move(String name, int maxPP){
         this.name = name;
         this.maxPP = maxPP;
-        this.currentPP =maxPP;
+        this.currentPP = maxPP;
     }
 
     public boolean hasPP(){
@@ -29,6 +29,8 @@ public abstract class Move {
     public int getCurrentPP() {
         return currentPP;
     }
+
+    public int getMaxPP(){ return maxPP;}
 
     public abstract Move copy();
 
