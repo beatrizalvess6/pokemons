@@ -135,6 +135,12 @@ public class StartScreen {
                 "Ana Marta Silva 20241822\n" +
                 "Beatriz Alves 20241747\n" +
                 "Inês Claro 20241760\n\n" +
+                "Sprites:\n" +
+                "archives.bulbagarden.net\n" +
+                "PokeStats.gg\n\n" +
+                "Other images:\n" +
+                "ibisPaint X\n" +
+                "Claude\n\n" +
                 "2026/2027";
         JOptionPane.showMessageDialog(frame, credits, "Credits",
                 JOptionPane.INFORMATION_MESSAGE);

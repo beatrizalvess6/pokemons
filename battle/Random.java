@@ -11,24 +11,18 @@ public class Random extends SingleBattle{
     }
 
     public void pickPokemon(StartScreen screen){
-        Pokemon[] all = Storage.loadAllPokemons();
-        if (all.length < 2) { // this is checked in the start screen but just in case
-            // not enough pokemons to pick two distinct ones
-            return;
-        }
+        Pokemon[] allPoks = Storage.loadAllPokemons();
 
         // java.util.Random instead of importing, bc this class is also called Random
         java.util.Random randNum = new java.util.Random();
 
-        int first = randNum.nextInt(all.length);
-        int second = randNum.nextInt(all.length);
+        int first = randNum.nextInt(allPoks.length);
+        int second = randNum.nextInt(allPoks.length);
         while(second==first){
-            second = randNum.nextInt(all.length);
+            second = randNum.nextInt(allPoks.length);
         }
 
-        super.setUserPok(all[first]);
-        super.setEnemyPok(all[second]);
-
-        super.startBattle();
+        super.setUserPok(allPoks[first]);
+        super.setEnemyPok(allPoks[second]);
     }
 }

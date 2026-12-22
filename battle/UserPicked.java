@@ -15,18 +15,12 @@ public class UserPicked extends SingleBattle{
     }
 
     public void pickPokemon(StartScreen screen) {
-        Pokemon[] all = Storage.loadAllPokemons();
-        if (all.length < 2) { // this is checked in the start screen but just in case
-            // not enough pokemons to pick two distinct ones
-            return;
-        }
         // first click: user's pokemon
         openPicker(screen, "Choose your pokemon", p -> {
             super.setUserPok(p);
             // second click: enemy's pokemon
             openPicker(screen, "Choose the enemy pokemon", e -> {
                 super.setEnemyPok(e);
-                super.startBattle();
             });
         });
     }

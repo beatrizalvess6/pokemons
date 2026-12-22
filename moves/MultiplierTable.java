@@ -12,7 +12,7 @@ public class MultiplierTable {
     // rows are the move type of the move being applied
     // columns are the target creature type
     private static final double[][] MULTIPLIERS = {
-            { 1.0, 0.2, 2.0, 0.5, 0.5 }, // fire
+            { 1.0, 0.5, 2.0, 0.5, 0.5 }, // fire
             { 2.0, 1.0, 0.5, 2.0, 2.0 }, // water
             { 0.5, 2.0, 1.0, 2.0, 0.5 }, // grass
             { 2.0, 0.5, 0.5, 1.0, 2.0 }, // ground
@@ -48,9 +48,5 @@ public class MultiplierTable {
         } else{
             return MULTIPLIERS[row][col];
         }
-
-
-
     }
-
 }

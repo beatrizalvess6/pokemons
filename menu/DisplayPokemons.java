@@ -30,10 +30,6 @@ public class DisplayPokemons extends JPanel {
             grid.add(createSquare(pokemons[i], onSelect));
         }
 
-        if(pokemons.length == 0) {
-            grid.add(new JLabel("You don't have any pokemons yet."));
-        }
-
         //NORTH so the squares keep their size when there are only a few pokemons
         add(grid, BorderLayout.NORTH);
     }
