@@ -1,5 +1,6 @@
 package battle;
 import external_memory.Storage;
+import menu.StartScreen;
 import pokemon.Pokemon;
 import moves.StatusEffect;
 
@@ -15,7 +16,7 @@ public abstract class SingleBattle extends Battle{
         this.last_message = ""; // when the battle starts there is no message
     }
 
-    public abstract void pickPokemon();
+    public abstract void pickPokemon(StartScreen screen);
 
     public void setUserPok(Pokemon userPok) {
         this.userPok = userPok;
