@@ -485,5 +485,54 @@ public class Storage {
         return Arrays.toString(numbers).replaceAll("[\\[\\] ]", "");
     }
 
+    private static String getBackgroundFile(){
+        return BACKGROUND_FILE;
+    }
+
+    private static String getParalysisIcon(){
+        return PARALYSIS_ICON;
+    }
+
+    private static String getPoisonIcon(){
+        return POISON_ICON;
+    }
+
+    private static String getWeakenIcon(){
+        return WEAKEN_ICON;
+    }
+
+    // returns true if the Pokemon was deleted
+    public static boolean deletePokemon(String name) {
+        String cleanName = name.trim();
+        ArrayList<String> lines = readLines(POKEMONS_FILE);
+
+        boolean removed = lines.removeIf(line -> {
+            String[] parts = line.split(";", -1);
+            return parts.length == 7 && parts[0].trim().equalsIgnoreCase(cleanName);
+        });
+        if (!removed) {
+            return false;
+        }
+
+        try {
+            Files.write(Path.of(POKEMONS_FILE), lines);
+        } catch (IOException e) {
+            System.out.println("Could not delete " + cleanName + ": " + e.getMessage());
+            return false;
+        }
+
+        // also remove it from the loaded list, shifting the later ones back
+        int index = findPokemonIndex(cleanName);
+        if (index >= 0) {
+            int after = numbPokemons - index - 1;
+            System.arraycopy(pokemons, index + 1, pokemons, index, after);
+            System.arraycopy(pokemonNames, index + 1, pokemonNames, index, after);
+            numbPokemons--;
+            pokemons[numbPokemons] = null;
+            pokemonNames[numbPokemons] = null;
+        }
+        return true;
+    }
+
 }
 
