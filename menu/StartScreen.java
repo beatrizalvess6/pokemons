@@ -136,7 +136,6 @@ public class StartScreen {
                 "Beatriz Alves 20241747\n" +
                 "Inês Claro 20241760\n\n" +
                 "Sprites:\n" +
-                "archives.bulbagarden.net\n" +
                 "PokeStats.gg\n\n" +
                 "Other images:\n" +
                 "ibisPaint X\n" +
