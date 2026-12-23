@@ -80,7 +80,7 @@ public class Storage {
         readMoves();
         readShop();
         readPokemons();
-        readBalance();
+        bankBalance = readBalance();
     }
 
     public static void readMoves() {

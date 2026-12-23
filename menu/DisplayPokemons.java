@@ -61,7 +61,7 @@ public class DisplayPokemons extends JPanel {
         /**
          * loads a sprite from a file path
          * if it's bigger than the threshold it gets scaled
-         * otherwised it's returned as it is and gifs keep their animations
+         * otherwise it's returned as it is and gifs keep their animations
          * returns null if the file doesn't exist
          */
         int threshold = 100;
