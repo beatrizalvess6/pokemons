@@ -50,28 +50,19 @@ public class DisplayPokemons extends JPanel {
         return square;
     }
 
-    // loads the sprite of a pokemon and scales it to fit inside the square
+    // loads the sprite of a pokemon
     // returns null if the file doesn't exist
     private ImageIcon loadSprite(String name) {
         File file = new File(SPRITES_DIR + name + ".gif");
+
         if (!file.exists()) {
             file = new File(SPRITES_DIR + name.toLowerCase() + ".gif");
         }
+
         if (!file.exists()) {
             return null;
         }
 
-        ImageIcon icon = new ImageIcon(file.getPath());
-        int width = icon.getIconWidth();
-        int height = icon.getIconHeight();
-        if (width <= 0 || height <= 0) {
-            return null;
-        }
-
-        // keeps the proportions of the sprite
-        double scale = Math.min((double) SPRITE_SIZE / width, (double) SPRITE_SIZE / height);
-        Image scaled = icon.getImage().getScaledInstance(
-                (int) (width * scale), (int) (height * scale), Image.SCALE_SMOOTH);
-        return new ImageIcon(scaled);
+        return new ImageIcon(file.getPath());
     }
 }
