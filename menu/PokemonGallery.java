@@ -52,7 +52,10 @@ public class PokemonGallery {
     // this opens a new window displaying the info of the selected pokemon
     private void showDetails(Pokemon p) {
         JDialog details = new JDialog(dialog, p.getName(), true);
-        JLabel sprite = new JLabel(new ImageIcon(Storage.getSpritePath(p.getName())));
+
+        // scale sprites if they're too big with the method from display pokemons
+        ImageIcon icon = DisplayPokemons.loadScaledSprite(Storage.getSpritePath(p.getName()), DisplayPokemons.getSpriteSize());
+        JLabel sprite = new JLabel(icon);
         sprite.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
 
         String info = "<html><h2>" + p.getName() + "</h2>"

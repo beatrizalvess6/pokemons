@@ -8,7 +8,6 @@ import java.io.File;
 import java.util.function.Consumer;
 
 public class DisplayPokemons extends JPanel {
-
     /**
      * This class shows a grid with all the created pokemons, one square per pokemon
      * It's used in the pokemon gallery, in the move shop, and in the user-picked single battle.
@@ -30,12 +29,12 @@ public class DisplayPokemons extends JPanel {
             grid.add(createSquare(pokemons[i], onSelect));
         }
 
-        //NORTH so the squares keep their size when there are only a few pokemons
+        // north so the squares keep their size when there are only a few pokemons
         add(grid, BorderLayout.NORTH);
     }
 
-    //creates the square of one pokemon: sprite with name and level below
     private JButton createSquare(Pokemon pokemon, Consumer<Pokemon> onSelect) {
+        //creates the square of one pokemon: sprite with name and level below
         JButton square = new JButton("<html><center>" + pokemon.getName()
                 + "<br>Lv. " + pokemon.getLevel() + "</center></html>");
 
@@ -50,19 +49,42 @@ public class DisplayPokemons extends JPanel {
         return square;
     }
 
-    // loads the sprite of a pokemon
-    // returns null if the file doesn't exist
     private ImageIcon loadSprite(String name) {
-        File file = new File(SPRITES_DIR + name + ".gif");
-
-        if (!file.exists()) {
-            file = new File(SPRITES_DIR + name.toLowerCase() + ".gif");
+        ImageIcon icon = loadScaledSprite(SPRITES_DIR + name + ".gif", SPRITE_SIZE);
+        if (icon == null) {
+            icon = loadScaledSprite(SPRITES_DIR + name.toLowerCase() + ".gif", SPRITE_SIZE);
         }
+        return icon;
+    }
 
-        if (!file.exists()) {
+    public static ImageIcon loadScaledSprite(String path, int target) {
+        /**
+         * loads a sprite from a file path
+         * if it's bigger than the threshold it gets scaled
+         * otherwised it's returned as it is and gifs keep their animations
+         * returns null if the file doesn't exist
+         */
+        int threshold = 100;
+        File file = new File(path);
+        if (!file.exists()) { //if file doesnt exist
             return null;
         }
 
-        return new ImageIcon(file.getPath());
+        ImageIcon icon = new ImageIcon(file.getPath());
+        int width = icon.getIconWidth();
+        int height = icon.getIconHeight();
+        if (width <= 0 || height <= 0) {
+            return null;
+        }
+
+        if (width > threshold || height > threshold) {
+            double scale = Math.min((double) target / width, (double) target / height);
+            Image scaled = icon.getImage().getScaledInstance(
+                    (int) (width * scale), (int) (height * scale), Image.SCALE_SMOOTH);
+            return new ImageIcon(scaled);
+        }
+        return icon;
     }
+
+    public static int getSpriteSize(){ return SPRITE_SIZE;}
 }
