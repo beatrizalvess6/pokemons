@@ -8,13 +8,18 @@ import pokemon.*;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+
+import javax.imageio.*;
+import javax.imageio.metadata.*;
+import javax.imageio.stream.*;
+import org.w3c.dom.*;
+import java.awt.image.WritableRaster;
 
 public class CreateNewPokemon {
 
@@ -276,28 +281,64 @@ public class CreateNewPokemon {
     }
 
     // this mirrors the sprite horizontally so two pokemons can be facing each other in the battles
-    private void flipSprite(String originalPath, String outputPath) throws IOException {
-        BufferedImage image = ImageIO.read(new File(originalPath));
-        if (image == null) {
-            throw new IOException("Invalid or unsupported image.");
+    public static void flipSprite(String originalPath, String outputPath) throws IOException {
+        ImageReader reader = ImageIO.getImageReadersByFormatName("gif").next();
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("gif").next();
+        File outputFile = new File(outputPath);
+        outputFile.delete(); // otherwise old bytes can stay at the end of the file
+
+        try (ImageInputStream in = ImageIO.createImageInputStream(new File(originalPath));
+             ImageOutputStream out = ImageIO.createImageOutputStream(outputFile)) {
+            reader.setInput(in);
+            writer.setOutput(out);
+
+            // information about the whole gif, such as its size
+            IIOMetadata gifData = reader.getStreamMetadata();
+            Element screen = (Element) ((Element) gifData.getAsTree("javax_imageio_gif_stream_1.0"))
+                    .getElementsByTagName("LogicalScreenDescriptor").item(0);
+            int screenWidth = Integer.parseInt(screen.getAttribute("logicalScreenWidth"));
+
+            writer.prepareWriteSequence(gifData);
+            int frames = reader.getNumImages(true);
+
+            for (int i = 0; i < frames; i++) {
+                BufferedImage frame = reader.read(i);
+                IIOMetadata frameData = reader.getImageMetadata(i);
+                String format = frameData.getNativeMetadataFormatName();
+                Element tree = (Element) frameData.getAsTree(format);
+                Element position = (Element) tree.getElementsByTagName("ImageDescriptor").item(0);
+
+                // a frame can be smaller than the gif, so its position is mirrored too
+                int left = Integer.parseInt(position.getAttribute("imageLeftPosition"));
+                int newLeft = screenWidth - left - frame.getWidth();
+                position.setAttribute("imageLeftPosition", String.valueOf(newLeft));
+
+                // the original data is read-only, so we put the changes in a new one
+                IIOMetadata newData = writer.getDefaultImageMetadata(new ImageTypeSpecifier(frame), null);
+                newData.setFromTree(format, tree);
+
+                writer.writeToSequence(new IIOImage(mirror(frame), null, newData), null);
+            }
+            writer.endWriteSequence();
+        } finally {
+            reader.dispose();
+            writer.dispose();
         }
+    }
+
+    // this mirrors one frame pixel by pixel, keeping its colors and transparency
+    private static BufferedImage mirror(BufferedImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
+        WritableRaster source = image.getRaster();
+        WritableRaster result = source.createCompatibleWritableRaster();
 
-        BufferedImage flipped = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2d = flipped.createGraphics();
-
-        AffineTransform transform = new AffineTransform();
-        transform.translate(width, 0);
-        transform.scale(-1, 1);
-        g2d.drawImage(image, transform, null);
-        g2d.dispose();
-
-        Files.createDirectories(Path.of(outputPath).getParent());
-        boolean written = ImageIO.write(flipped, "gif", new File(outputPath));
-        if (!written) {
-            throw new IOException("Couldn't write the mirrored sprite.");
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                result.setDataElements(width - 1 - x, y, source.getDataElements(x, y, null));
+            }
         }
+        return new BufferedImage(image.getColorModel(), result, image.isAlphaPremultiplied(), null);
     }
 
     // copies the sprite to the sprites folder and creates the mirrored one

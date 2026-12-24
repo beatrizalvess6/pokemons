@@ -70,7 +70,7 @@ public class DisplayPokemons extends JPanel {
             return null;
         }
 
-        ImageIcon icon = new ImageIcon(file.getPath());
+        ImageIcon icon = new ImageIcon(path);
         int width = icon.getIconWidth();
         int height = icon.getIconHeight();
         if (width <= 0 || height <= 0) {
@@ -80,7 +80,7 @@ public class DisplayPokemons extends JPanel {
         if (width > threshold || height > threshold) {
             double scale = Math.min((double) target / width, (double) target / height);
             Image scaled = icon.getImage().getScaledInstance(
-                    (int) (width * scale), (int) (height * scale), Image.SCALE_SMOOTH);
+                    (int) (width * scale), (int) (height * scale), Image.SCALE_DEFAULT);
             return new ImageIcon(scaled);
         }
         return icon;
