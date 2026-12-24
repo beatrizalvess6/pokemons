@@ -26,10 +26,10 @@ public class HealingMove extends Move{
 
         if (updatedHP >= user.getMaxHP()){
             user.setHP(user.getMaxHP());
-            return user.getName() + " restored its HP to its maximum";
+            return user.getName() + " restored its HP to its maximum.";
         } else{
             user.setHP(updatedHP);
-            return user.getName() + " healed, their current HP is " + updatedHP;
+            return user.getName() + " healed, their current HP is " + updatedHP + ".";
         }
     }
 

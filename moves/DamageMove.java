@@ -36,7 +36,9 @@ public class DamageMove extends Move{
         int damage = calculateDamage(user, target);
 
         target.setHP(Math.max(0, target.getHP() - damage));
-
+        if(user.getWeakenRounds() >0)
+            return user.getName() + " is weakened. It used " + name + " on " +
+                    target.getName() + " for " + damage + " damage!";
         return user.getName() + " used " + name + " on " + target.getName()
                 + " for " + damage + " damage!";
     }
@@ -47,7 +49,7 @@ public class DamageMove extends Move{
         double multiplier = MultiplierTable.getMultiplier(this.type, target.getType());
 
         double atk = user.getAtk();
-        double def = user.getDef();
+        double def = target.getDef();
         double level = user.getLevel();
 
         if (user.getWeakenRounds() >0){

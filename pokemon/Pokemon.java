@@ -2,6 +2,7 @@ package pokemon;
 
 // TO DO: checkFallback, getMove, applyMove
 import external_memory.Storage;
+import moves.Fallback;
 import moves.Move;
 
 public class Pokemon {
@@ -25,7 +26,7 @@ public class Pokemon {
     int weakenRounds;
     int[] movesIdx;
     Move[] moves;
-    Move fallback;
+    Fallback fallback;
 
 
     public Pokemon(String name, int level, int XP, int HP, int maxHP, int HPGrowth,
@@ -51,6 +52,7 @@ public class Pokemon {
         this.type = type;
         this.movesIdx = movesIdx;
         this.moves = new Move[movesIdx.length];
+        this.fallback = new Fallback();
         loadMoves();
     }
 
@@ -179,6 +181,15 @@ public class Pokemon {
 
     public Move getMoveObject(int position){
         return moves[position];
+    }
+
+    public int findMoveIndex(String name) {
+        for (int i = 0; i < moves.length; i++) {
+            if (moves[i].getName() != null && moves[i].getName().equalsIgnoreCase(name)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     public String applyMove(int position, Pokemon target){

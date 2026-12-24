@@ -28,11 +28,13 @@ public abstract class SingleBattle extends Battle{
         this.enemyPok = enemyPok;
     }
 
-    public void startBattle(){
+    public void startBattle(StartScreen start){
+        pickPokemon(start);
         this.last_message = "";
         clearPokemon(this.userPok);
         clearPokemon(this.enemyPok);
-        screen = new BattleScreen(this);
+        start.getFrame().setVisible(false);
+        screen = new BattleScreen(this, start::show); // show() shows the menu again and refreshes the balance
         new Thread(this::battleRounds, "battle").start();
     }
 
@@ -72,21 +74,30 @@ public abstract class SingleBattle extends Battle{
         if (!StatusEffect.isParalysed(player)) {
             if(player==userPok){
                 Move m = screen.askMove();
-                int move = Storage.findMoveIndex(m.getName());
-                last_message=player.applyMove(move, target);
+                if (m.getName().equals("Fallback"))
+                    last_message = m.apply(player, target);
+                else{
+                    int move = player.findMoveIndex(m.getName());
+                    last_message=player.applyMove(move, target);
+                }
             }
             else {
                 last_message = enemyMove(player);
             }
         }
+        else{
+            last_message = player.getName() + " is paralysed. Turn skipped.";
+        }
         // refresh battle screen
         screen.refresh();
-        screen.pause(1500); // 1.5 seconds
+        screen.pause(2000); // 2 seconds
         if(isOver()) return;
-        if(player.getPoisonRounds()>0)
-            StatusEffect.applyPoisonDamage(player);
+        if(player.getPoisonRounds()>0) {
+            last_message = StatusEffect.applyPoisonDamage(player);
+        }
         player.decrementRounds();
         screen.refresh();
+        screen.pause(2500);
     }
 
     public boolean isOver(){
@@ -136,7 +147,13 @@ public abstract class SingleBattle extends Battle{
 
     public String enemyMove(Pokemon player){
         // computer picks a random move
+        if(player.checkFallback()){
+            Move m = player.getFallback();
+            m.apply(player, userPok);
+        }
+        int rand = (int) (Math.random() * player.getMovesIdx().length);
+        last_message=player.applyMove(rand, userPok);
         // return last message
-        return "";
+        return last_message;
     }
 }

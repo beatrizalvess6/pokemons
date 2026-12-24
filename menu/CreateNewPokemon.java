@@ -10,6 +10,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -280,15 +281,39 @@ public class CreateNewPokemon {
         return true;
     }
 
-    // this mirrors the sprite horizontally so two pokemons can be facing each other in the battles
+    // this mirrors the sprite horizontally so two pokemons can be facing each other
+    // in the battles. animated gifs keep their animation, jpgs are read and
+    // written back as a single-frame gif
     public static void flipSprite(String originalPath, String outputPath) throws IOException {
+        File outputFile = new File(outputPath);
+        outputFile.delete();
+
+        // detect whether this is a real (possibly animated) GIF we can process frame-by-frame
+        boolean isGif = false;
+        try (ImageInputStream probe = ImageIO.createImageInputStream(new File(originalPath))) {
+            java.util.Iterator<ImageReader> readers = ImageIO.getImageReaders(probe);
+            if (readers.hasNext()) {
+                ImageReader r = readers.next();
+                String format = r.getFormatName();
+                r.dispose();
+                isGif = "gif".equalsIgnoreCase(format);
+            }
+        }
+
+        if (isGif) {
+            flipGif(originalPath, outputPath);
+        } else {
+            flipStillImage(originalPath, outputPath);
+        }
+    }
+
+    // GIF animation
+    private static void flipGif(String originalPath, String outputPath) throws IOException {
         ImageReader reader = ImageIO.getImageReadersByFormatName("gif").next();
         ImageWriter writer = ImageIO.getImageWritersByFormatName("gif").next();
-        File outputFile = new File(outputPath);
-        outputFile.delete(); // otherwise old bytes can stay at the end of the file
 
         try (ImageInputStream in = ImageIO.createImageInputStream(new File(originalPath));
-             ImageOutputStream out = ImageIO.createImageOutputStream(outputFile)) {
+             ImageOutputStream out = ImageIO.createImageOutputStream(new File(outputPath))) {
             reader.setInput(in);
             writer.setOutput(out);
 
@@ -322,6 +347,31 @@ public class CreateNewPokemon {
             writer.endWriteSequence();
         } finally {
             reader.dispose();
+            writer.dispose();
+        }
+    }
+
+    // JPG or single-frame GIF: read, mirror, write as GIF
+    private static void flipStillImage(String originalPath, String outputPath) throws IOException {
+        BufferedImage image = ImageIO.read(new File(originalPath));
+        if (image == null) {
+            throw new IOException("Unsupported image format: " + originalPath);
+        }
+
+        BufferedImage mirrored = mirror(image);
+
+        File outputFile = new File(outputPath);
+        outputFile.getParentFile().mkdirs();
+
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("gif").next();
+        try (ImageOutputStream out = new MemoryCacheImageOutputStream(
+                new FileOutputStream(outputFile))) {
+            writer.setOutput(out);
+            ImageWriteParam param = writer.getDefaultWriteParam();
+            IIOMetadata meta = writer.getDefaultImageMetadata(
+                    ImageTypeSpecifier.createFromRenderedImage(mirrored), param);
+            writer.write(null, new IIOImage(mirrored, null, meta), param);
+        } finally {
             writer.dispose();
         }
     }

@@ -8,6 +8,7 @@ import pokemon.Pokemon;
 
 import javax.swing.*;
 import javax.swing.border.LineBorder;
+import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
 import java.util.concurrent.CompletableFuture;
 
@@ -23,11 +24,11 @@ public class BattleScreen {
 
     // The name banners are already painted in the background. These numbers say where they are,
     // so the text can be drawn on top. Use the block that matches your background image
-    private static final Rectangle USER_BANNER = new Rectangle(226, 55, 355, 90);
-    private static final int USER_TEXT_X = 330, USER_LEVEL_X = 271;
-    private static final Rectangle ENEMY_BANNER = new Rectangle(700, 55, 355, 90);
-    private static final int ENEMY_TEXT_X = 760, ENEMY_LEVEL_X = 1010;
-    private static final int ROW1_Y = 81;    // name line
+    private static final Rectangle USER_BANNER = new Rectangle(100, 55, 355, 90);
+    private static final int USER_TEXT_X = 180, USER_LEVEL_X = 110;
+    private static final Rectangle ENEMY_BANNER = new Rectangle(850, 55, 405, 90);
+    private static final int ENEMY_TEXT_X = 980, ENEMY_LEVEL_X = 1176;
+    private static final int ROW1_Y = 82;    // name line
     private static final int ROW2_Y = 121;   // "HP: x/y" line
     private static final int LEVEL_Y = 100;  // center of the level circle
 
@@ -37,16 +38,18 @@ public class BattleScreen {
     private final NameBox enemyBox = new NameBox(ENEMY_BANNER, ENEMY_TEXT_X, ENEMY_LEVEL_X);
     private final SpritePanel userSprite = new SpritePanel();
     private final SpritePanel enemySprite = new SpritePanel();
-    private final JPanel userStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-    private final JPanel enemyStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+    private final JPanel userStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+    private final JPanel enemyStatus = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
     private final JLabel messageLabel = new JLabel("", SwingConstants.CENTER);
     private final JPanel movePanel = new JPanel(new GridLayout(0, 3, 8, 8));
 
     private volatile boolean waitingForUser = false;
     private volatile CompletableFuture<Move> pendingMove;
+    private final Runnable onClose;
 
-    public BattleScreen(SingleBattle battle) {
+    public BattleScreen(SingleBattle battle, Runnable onClose) {
         this.battle = battle;
+        this.onClose = onClose;
         if (SwingUtilities.isEventDispatchThread()) {
             buildWindow();
         } else {
@@ -68,8 +71,8 @@ public class BattleScreen {
         // the user's pokemon uses the mirrored file, the Pokemon object itself is not changed
         userSprite.setSprite(Storage.getMirroredPath(battle.getUserPok().getName()));
         enemySprite.setSprite(Storage.getSpritePath(battle.getEnemyPok().getName()));
-        userSprite.setBounds(170, 290, 340, 340);
-        enemySprite.setBounds(770, 170, 300, 300);
+        userSprite.setBounds(150, 270, 340, 350);
+        enemySprite.setBounds(830, 270, 340, 350);
         root.add(userSprite);
         root.add(enemySprite);
 
@@ -79,6 +82,8 @@ public class BattleScreen {
         enemyStatus.setBounds(WIDTH - 520 - 24 + 20, 156, 400, 46);
         root.add(userStatus);
         root.add(enemyStatus);
+        userStatus.setBounds(USER_BANNER.x, 150, 400, 46);
+        enemyStatus.setBounds(ENEMY_BANNER.x, 150, 400, 46);
         root.add(userBox);
         root.add(enemyBox);
 
@@ -220,7 +225,7 @@ public class BattleScreen {
         double[][] v = MultiplierTable.getMultipliers();
 
         String[] header = new String[types.length + 1];
-        header[0] = "Move \\ Enemy";
+        header[0] = "Atk/Def";
         System.arraycopy(types, 0, header, 1, types.length);
         Object[][] rows = new Object[types.length][types.length + 1];
         for (int i = 0; i < types.length; i++) {
@@ -234,6 +239,12 @@ public class BattleScreen {
             }
         };
         table.setRowHeight(28);
+
+        // center all data cells
+        DefaultTableCellRenderer center = new DefaultTableCellRenderer();
+        center.setHorizontalAlignment(SwingConstants.CENTER);
+        table.setDefaultRenderer(Object.class, center);
+
         JOptionPane.showMessageDialog(frame, new JScrollPane(table), "Type multipliers", JOptionPane.PLAIN_MESSAGE);
     }
 
@@ -270,11 +281,11 @@ public class BattleScreen {
         protected void paintComponent(Graphics g) {
             if (sprite == null) return;
             int iw = sprite.getWidth(this), ih = sprite.getHeight(this);
-            if (iw <= 0 || ih <= 0) return;                     // gif still loading, we are repainted when it is ready
+            if (iw <= 0 || ih <= 0) return;
             double scale = Math.min((double) getWidth() / iw, (double) getHeight() / ih);
             int w = (int) (iw * scale), h = (int) (ih * scale);
-            int x = (getWidth() - w) / 2;
-            int y = getHeight() - h;
+            int x = 120;
+            int y = 80;
 
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);

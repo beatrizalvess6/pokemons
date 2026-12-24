@@ -6,13 +6,9 @@ public class Fallback extends Move{
 
     int power;
 
-    protected Fallback(String name, int currentPP, int power){
-        super(name, currentPP);
-        this.power= power;
-    }
-
-    public static void checkFallback(Pokemon user){
-        user.checkFallback();
+    public Fallback(){
+        super("Fallback", 1);
+        this.power= 60;
     }
 
     public int calculateDamage(Pokemon user, Pokemon target){
@@ -35,7 +31,7 @@ public class Fallback extends Move{
 
     @Override
     public Move copy() {
-        return null;
+        return new Fallback();
     }
 
     @Override
@@ -45,6 +41,7 @@ public class Fallback extends Move{
         int updatedHP = Math.max(0, target.getHP() - damage);
         target.setHP(updatedHP);
 
-        return user.getName() + " used Fallback";
+        return user.getName() + " used Fallback, applying " +
+        damage + " damage on " + target.getName() + ".";
     }
 }

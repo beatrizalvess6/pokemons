@@ -16,14 +16,15 @@ public class StatusEffect{
         target.setPoisonRounds(3);
     }
 
-    public static void applyPoisonDamage(Pokemon target){
-        if(target.getPoisonRounds() >0){
-            // int division rounds down so it needs minimum 1 damage
-            int damage = Math.max(1,target.getMaxHP()/8);
+    public static String applyPoisonDamage(Pokemon target){
+        // int division rounds down so it needs minimum 1 damage
+        int damage = Math.max(1,target.getMaxHP()/8);
 
-            int updatedHP = Math.max(0, target.getHP() - damage);
-            target.setHP(updatedHP);
-        }
+        int updatedHP = Math.max(0, target.getHP() - damage);
+        target.setHP(updatedHP);
+
+        String message = target.getName() + " lost " + damage + " HP from poison.";
+        return message;
     }
 
     public static void applyParalysis(Pokemon target){

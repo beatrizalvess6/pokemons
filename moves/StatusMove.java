@@ -34,7 +34,7 @@ public class StatusMove extends Move{
             return user.getName() + " tried to use " + name + ", but " + statusEffect + " is not a valid status effect.";
         }
         return user.getName() + " applies " + name + " on " + target.getName()
-                + ". " + target.getName() + " has " + statusEffect + " for 3 rounds";
+                + ". It has " + statusEffect + " for 3 rounds.";
     }
 
     @Override

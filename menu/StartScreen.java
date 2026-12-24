@@ -85,8 +85,8 @@ public class StartScreen {
         createPokemonButton.addActionListener(e -> createNewPokemon());
         deletePokemonButton.addActionListener(e -> deletePokemon());
         galleryButton.addActionListener(e -> pokemonGallery());
-        // customBattleButton.addActionListener(e -> customBattle());
-        // randomBattleButton.addActionListener(e -> randomBattle());
+        customBattleButton.addActionListener(e -> customBattle());
+        randomBattleButton.addActionListener(e -> randomBattle());
         moveShopButton.addActionListener(e -> moveShop());
         creditsButton.addActionListener(e -> showCredits());
     }
@@ -159,17 +159,15 @@ public class StartScreen {
         refreshBalance();
     }
 
-    /* public void customBattle() {
+    public void customBattle() {
         UserPicked battle = new UserPicked();
-        frame.setVisible(false);
-        battle.startBattle();
-    } */
+        battle.startBattle(this);
+    }
 
-    /* public void randomBattle() {
+    public void randomBattle() {
         Random battle = new Random();
-        frame.setVisible(false);
-        battle.startBattle();
-    } */
+        battle.startBattle(this);
+    }
 
     // this just displays the credits
     public void showCredits() {

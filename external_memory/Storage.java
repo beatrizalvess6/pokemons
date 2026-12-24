@@ -400,7 +400,7 @@ public class Storage {
         int price = shopPrices.get(row);
         int index = findMoveIndex(move.getName());
 
-        if (bankBalance < price) return "Not enough pokecoins!";
+        if (bankBalance < price) return "Not enough PokeCoins!";
         if (p.getMovesIdx().length >= 6) return p.getName() + " already has the max number of moves.";
         for (int known : p.getMovesIdx()) {
             if (known == index) return p.getName() + " already knows this move.";
@@ -542,6 +542,15 @@ public class Storage {
             pokemons[numbPokemons] = null;
             pokemonNames[numbPokemons] = null;
         }
+
+        // delete the sprite files too
+        try {
+            Files.deleteIfExists(Path.of("external_memory/sprites/" + cleanName + ".gif"));
+            Files.deleteIfExists(Path.of("external_memory/mirrored_sprites/" + cleanName + ".gif"));
+        } catch (IOException e) {
+            System.out.println("Could not delete sprites for " + cleanName + ": " + e.getMessage());
+        }
+
         return true;
     }
 
