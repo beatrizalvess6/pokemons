@@ -30,6 +30,7 @@ public class Storage {
 
     private static final String BATTLE_SCREEN_DIR = BASE_DIR + "/battle_screen";
     private static final String SPRITES_DIR = BASE_DIR + "/sprites";
+    private static final String MIRRORED_DIR = BASE_DIR + "/mirrored_sprites";
 
     private static final String BACKGROUND_FILE = BATTLE_SCREEN_DIR + "/background.jpg";
     private static final String PARALYSIS_ICON = BATTLE_SCREEN_DIR + "/paralysis.png";
@@ -200,7 +201,7 @@ public class Storage {
         }
     }
 
-    private static int findMoveIndex(String name) {
+    public static int findMoveIndex(String name) {
         for (int i = 0; i < numbMoves; i++) {
             if (moveNames[i] != null && moveNames[i].equalsIgnoreCase(name)) {
                 return i;
@@ -209,7 +210,7 @@ public class Storage {
         return -1;
     }
 
-    private static int findPokemonIndex(String name) {
+    public static int findPokemonIndex(String name) {
         for (int i = 0; i < numbPokemons; i++) {
             if (pokemonNames[i] != null && pokemonNames[i].equalsIgnoreCase(name)) {
                 return i;
@@ -456,6 +457,11 @@ public class Storage {
 
     public static String getSpritePath(String name){
         String path = SPRITES_DIR + "/" + name.trim().toLowerCase() + ".gif";
+        return path;
+    }
+
+    public static String getMirroredPath(String name){
+        String path = MIRRORED_DIR + "/" + name.trim().toLowerCase() + ".gif";
         return path;
     }
 

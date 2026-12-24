@@ -1,6 +1,7 @@
 package battle;
 import external_memory.Storage;
 import menu.StartScreen;
+import moves.Move;
 import pokemon.Pokemon;
 import moves.StatusEffect;
 
@@ -10,6 +11,7 @@ public abstract class SingleBattle extends Battle{
     private Pokemon enemyPok; // pokemon played by the computer
     private Pokemon fastPok; // pokemon that goes first
     private Pokemon slowPok; // pokemon that goes second
+    private BattleScreen screen;
 
     public SingleBattle(){
         super();
@@ -30,7 +32,8 @@ public abstract class SingleBattle extends Battle{
         this.last_message = "";
         clearPokemon(this.userPok);
         clearPokemon(this.enemyPok);
-        battleRounds();
+        screen = new BattleScreen(this);
+        new Thread(this::battleRounds, "battle").start();
     }
 
     public void clearPokemon(Pokemon pok){
@@ -57,35 +60,47 @@ public abstract class SingleBattle extends Battle{
                 playTurn(slowPok);
             }
         }
-        endBattle();
+        screen.showResult(endBattle());
     }
 
     public void playTurn(Pokemon player){
+        this.last_message="";
+        Pokemon target = enemyPok;
+        if(player==enemyPok){
+            target = userPok;
+        }
         if (!StatusEffect.isParalysed(player)) {
-            //if(player==getUserPok()){
-            //user picks move
-            //else computer picks random move
-            // set last message
+            if(player==userPok){
+                Move m = screen.askMove();
+                int move = Storage.findMoveIndex(m.getName());
+                last_message=player.applyMove(move, target);
+            }
+            else {
+                last_message = enemyMove(player);
+            }
         }
         // refresh battle screen
-        if(isOver()){ return;}
-        if(player.getPoisonRounds()>0){
+        screen.refresh();
+        screen.pause(1500); // 1.5 seconds
+        if(isOver()) return;
+        if(player.getPoisonRounds()>0)
             StatusEffect.applyPoisonDamage(player);
-        }
         player.decrementRounds();
-        // refresh battle screen
+        screen.refresh();
     }
 
     public boolean isOver(){
-        if(enemyPok.getHP()<=0){
-            // victory
-            super.toggleFinish(); // battle is over
-            super.toggleWin(); // user pokemon won
-        }
-        else if(userPok.getHP()<=0){
-            // loss
-            super.toggleFinish(); // battle is over
-            // win stays false
+        if(!super.isFinish()){
+            if(enemyPok.getHP()<=0){
+                // victory
+                super.toggleFinish(); // battle is over
+                super.toggleWin(); // user pokemon won
+            }
+            else if(userPok.getHP()<=0){
+                // loss
+                super.toggleFinish(); // battle is over
+                // win stays false
+            }
         }
         return super.isFinish();
     }

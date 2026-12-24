@@ -49,4 +49,12 @@ public class MultiplierTable {
             return MULTIPLIERS[row][col];
         }
     }
+
+    public static double[][] getMultipliers(){
+        return MULTIPLIERS;
+    }
+
+    public static String[] getTypes(){
+        return TYPES;
+    }
 }

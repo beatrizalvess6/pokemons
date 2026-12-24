@@ -25,6 +25,7 @@ public class Pokemon {
     int weakenRounds;
     int[] movesIdx;
     Move[] moves;
+    Move fallback;
 
 
     public Pokemon(String name, int level, int XP, int HP, int maxHP, int HPGrowth,
@@ -114,6 +115,8 @@ public class Pokemon {
         return movesIdx;
     }
 
+    public Move[] getMoves(){ return moves;}
+
     public String getType() {
         return type;
     }
@@ -164,8 +167,9 @@ public class Pokemon {
                 return false; // if at least one move has PP
             }
             } return true;
-
     }
+
+    public Move getFallback(){ return fallback;}
 
     public void loadMoves(){
         for (int i=0; i<movesIdx.length; i++){
@@ -177,8 +181,8 @@ public class Pokemon {
         return moves[position];
     }
 
-    public String applyMove(int position, Pokemon user, Pokemon target){
-        return getMoveObject(position).apply(user, target);
+    public String applyMove(int position, Pokemon target){
+        return getMoveObject(position).apply(this, target);
     }
 
 

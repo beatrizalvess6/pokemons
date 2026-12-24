@@ -181,6 +181,7 @@ public class StartScreen {
                 "Sprites:\n" +
                 "PokeStats.gg\n\n" +
                 "Other images:\n" +
+                "Google Images\n" +
                 "ibisPaint X\n" +
                 "Claude\n\n" +
                 "2026/2027";
