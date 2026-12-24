@@ -19,9 +19,22 @@ public class UserPicked extends SingleBattle{
         openPicker(screen, "Choose your pokemon", p -> {
             super.setUserPok(p);
             // second click: enemy's pokemon
-            openPicker(screen, "Choose the enemy pokemon", e -> {
+            pickEnemy(screen, p); // cant be the same as the user's
+        });
+    }
+
+    private void pickEnemy(StartScreen screen, Pokemon userPok) {
+        openPicker(screen, "Choose the enemy pokemon", e -> {
+            if (e.getName().equals(userPok.getName())) {
+                JOptionPane.showMessageDialog(
+                        null,
+                        "You already chose " + e.getName() + ". Pick a different pokemon for the enemy.",
+                        "Same pokemon",
+                        JOptionPane.WARNING_MESSAGE);
+                pickEnemy(screen, userPok);                       // open the picker again
+            } else {
                 super.setEnemyPok(e);
-            });
+            }
         });
     }
 
