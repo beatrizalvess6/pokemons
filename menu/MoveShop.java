@@ -4,6 +4,7 @@ package menu;
 import external_memory.Storage;
 import moves.*;
 import pokemon.*;
+import menu.*;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;

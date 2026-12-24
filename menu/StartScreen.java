@@ -2,6 +2,8 @@ package menu;
 
 // imports
 import external_memory.Storage;
+import pokemon.*;
+import battle.*;
 
 import javax.swing.*;
 import java.awt.*;
@@ -59,16 +61,19 @@ public class StartScreen {
         frame.add(topPanel, BorderLayout.NORTH);
 
         // center panel will have the buttons for the menu
-        JPanel menuPanel = new JPanel(new GridLayout(6, 1, 10, 10));
+        JPanel menuPanel = new JPanel(new GridLayout(7, 1, 10, 10));
 
         JButton createPokemonButton = new JButton("Create a new Pokemon");
+        JButton deletePokemonButton = new JButton("Delete a Pokemon");
         JButton galleryButton = new JButton("Pokemon Gallery");
         JButton customBattleButton = new JButton("Start a new Custom Battle");
         JButton randomBattleButton = new JButton("Start a new Random Battle");
         JButton moveShopButton = new JButton("Move Shop");
         JButton creditsButton = new JButton("Credits");
 
+
         menuPanel.add(createPokemonButton);
+        menuPanel.add(deletePokemonButton);
         menuPanel.add(galleryButton);
         menuPanel.add(customBattleButton);
         menuPanel.add(randomBattleButton);
@@ -78,9 +83,10 @@ public class StartScreen {
 
         // this associates each button to the corresponding menu action
         createPokemonButton.addActionListener(e -> createNewPokemon());
+        deletePokemonButton.addActionListener(e -> deletePokemon());
         galleryButton.addActionListener(e -> pokemonGallery());
-        //customBattleButton.addActionListener(e -> customBattle());
-        //randomBattleButton.addActionListener(e -> randomBattle());
+        // customBattleButton.addActionListener(e -> customBattle());
+        // randomBattleButton.addActionListener(e -> randomBattle());
         moveShopButton.addActionListener(e -> moveShop());
         creditsButton.addActionListener(e -> showCredits());
     }
@@ -102,6 +108,43 @@ public class StartScreen {
         createDialog.show();
     }
 
+    // this deletes a pokemon from storage -- if there is only 5 the user can't delete them
+    private void deletePokemon() {
+        // we decided to keep at least 5 pokemons to have diff options for battles
+        if (Storage.getNumPokemons() <= 5) {
+            JOptionPane.showMessageDialog(frame, "You need to keep at least 5 pokemons.");
+            return;
+        }
+
+        JDialog picker = new JDialog(frame, "Delete a pokemon", true);
+        picker.setSize(800, 600);
+        picker.setLocationRelativeTo(frame);
+
+        DisplayPokemons grid = new DisplayPokemons(Storage.loadAllPokemons(), p -> {
+            int answer = JOptionPane.showConfirmDialog(picker,
+                    "Delete " + p.getName() + "? This can't be undone.",
+                    "Confirm", JOptionPane.YES_NO_OPTION);
+            if (answer == JOptionPane.YES_OPTION) {
+                if (Storage.deletePokemon(p.getName())) {
+                    JOptionPane.showMessageDialog(picker, p.getName() + " was deleted.");
+                    picker.dispose();
+                } else {
+                    JOptionPane.showMessageDialog(picker, "Couldn't delete the pokemon.");
+                }
+            }
+        });
+
+        JButton cancel = new JButton("Cancel");
+        cancel.addActionListener(e -> picker.dispose());
+
+        JPanel southPanel = new JPanel();
+        southPanel.add(cancel);
+
+        picker.add(new JScrollPane(grid), BorderLayout.CENTER);
+        picker.add(southPanel, BorderLayout.SOUTH);
+        picker.setVisible(true);
+    }
+
     // this opens the gallery that displays all pokemons stored
     private void pokemonGallery() {
         PokemonGallery gallery = new PokemonGallery(this);
@@ -117,13 +160,13 @@ public class StartScreen {
     }
 
     /* public void customBattle() {
-        UserPicked battle = new UserPicked(this);
+        UserPicked battle = new UserPicked();
         frame.setVisible(false);
         battle.startBattle();
     } */
 
     /* public void randomBattle() {
-        RandomBattle battle = new RandomBattle(this);
+        Random battle = new Random();
         frame.setVisible(false);
         battle.startBattle();
     } */
