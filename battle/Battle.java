@@ -45,7 +45,8 @@ public abstract class Battle {
     }
 
     public void toggleFinish() {
-        this.finish = !finish;
+        // finish only ever needs to go from false to true (you can't undo a finished battle)
+        this.finish = true;
     }
 
     public boolean isWin() {
@@ -53,6 +54,7 @@ public abstract class Battle {
     }
 
     public void toggleWin() {
-        this.win = !win;
+        // win only ever needs to go from false to true (you can't undo a win)
+        this.win = true;
     }
 }

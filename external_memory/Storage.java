@@ -35,6 +35,7 @@ public class Storage {
     private static final String PARALYSIS_ICON = BATTLE_SCREEN_DIR + "/paralysis.png";
     private static final String POISON_ICON = BATTLE_SCREEN_DIR + "/poison.png";
     private static final String WEAKEN_ICON = BATTLE_SCREEN_DIR + "/weaken.png";
+    private static final String INFO_ICON = BATTLE_SCREEN_DIR + "/info.png";
 
 
     // the user can have only MAX_POKEMONS and MAX_MOVES
@@ -485,20 +486,24 @@ public class Storage {
         return Arrays.toString(numbers).replaceAll("[\\[\\] ]", "");
     }
 
-    private static String getBackgroundFile(){
+    public static String getBackgroundFile(){
         return BACKGROUND_FILE;
     }
 
-    private static String getParalysisIcon(){
+    public static String getParalysisIcon(){
         return PARALYSIS_ICON;
     }
 
-    private static String getPoisonIcon(){
+    public static String getPoisonIcon(){
         return POISON_ICON;
     }
 
-    private static String getWeakenIcon(){
+    public static String getWeakenIcon(){
         return WEAKEN_ICON;
+    }
+
+    public static String getInfoIcon(){
+        return INFO_ICON;
     }
 
     // returns true if the Pokemon was deleted

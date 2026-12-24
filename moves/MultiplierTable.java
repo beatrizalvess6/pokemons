@@ -31,13 +31,13 @@ public class MultiplierTable {
         for (int i=0; i < TYPES.length; i++){
 
             // use equals because == on String checks if both objects point to the same memory place
-            if (TYPES[i].equals(moveType)){
+            if (TYPES[i].equalsIgnoreCase(moveType)){
                 row = i;
             }
         }
 
         for (int j=0; j<TYPES.length; j++){
-            if (TYPES[j].equals(targetType)){
+            if (TYPES[j].equalsIgnoreCase(targetType)){
                 col = j;
             }
         }

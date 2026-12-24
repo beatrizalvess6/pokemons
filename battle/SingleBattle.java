@@ -35,26 +35,26 @@ public abstract class SingleBattle extends Battle{
 
     public void clearPokemon(Pokemon pok){
         pok.resetHP();
+        pok.loadMoves();
         pok.setPoisonRounds(0);
         pok.setParalysisRounds(0);
         pok.setWeakenRounds(0);
     }
 
     public void battleRounds(){
-        super.nextRound();
-        if (userPok.getSpd()>enemyPok.getSpd()){
-            fastPok = userPok;
-            slowPok = enemyPok;
+        if(userPok.getSpd()>enemyPok.getSpd()){
+            fastPok=userPok;
+            slowPok=enemyPok;
         }
         else{
-            fastPok = enemyPok;
-            slowPok = userPok;
-        };
-        playTurn(fastPok);
-        if(!isOver()) { // continue game if it is not over
-            playTurn(slowPok);
-            if (!isOver()) { // continue game if it is not over
-                battleRounds();
+            fastPok=enemyPok;
+            slowPok=userPok;
+        }
+        while(!isOver()){
+            super.nextRound();
+            playTurn(fastPok);
+            if(!isOver()){ // game can end mid round
+                playTurn(slowPok);
             }
         }
         endBattle();
@@ -77,12 +77,12 @@ public abstract class SingleBattle extends Battle{
     }
 
     public boolean isOver(){
-        if(enemyPok.getHP()==0){
+        if(enemyPok.getHP()<=0){
             // victory
             super.toggleFinish(); // battle is over
             super.toggleWin(); // user pokemon won
         }
-        else if(userPok.getHP()==0){
+        else if(userPok.getHP()<=0){
             // loss
             super.toggleFinish(); // battle is over
             // win stays false
@@ -103,7 +103,6 @@ public abstract class SingleBattle extends Battle{
             // aumentar dinheiro no banco se o user ganhou
             Storage.updateBalance(super.calculateMoney());
             userPok.updateXP(super.calculateXP());
-            userPok.checkLevelUp();
         }
         return String.format("%s\n" + "The winner is %s.", getLast_message(), getWinner().getName());
     }

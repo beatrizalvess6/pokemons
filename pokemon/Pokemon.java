@@ -147,14 +147,15 @@ public class Pokemon {
 
     public void updateXP(int XP) {
         this.XP = this.XP+XP;
+        checkLevelUp();
     }
 
     public void checkLevelUp(){
         if (this.XP>=100 && this.level<20){
             levelUp();
             updateXP(-100);
-            Storage.savePokemon(this);
         }
+        Storage.savePokemon(this);
     }
 
     public boolean checkFallback(){
@@ -169,7 +170,6 @@ public class Pokemon {
     public void loadMoves(){
         for (int i=0; i<movesIdx.length; i++){
             moves[i] = Storage.getMove(movesIdx[i]);
-
         }
     }
 

@@ -7,23 +7,19 @@ public class StatusEffect{
     public static void applyWeaken(Pokemon target){
 
         // the logic of multiplying the atk by 0.5 is handled in damage calculations
-        // there checks for the weaken rounds
-
-        // set the weakenrounds to 3
+        // set the weaken rounds to 3
         target.setWeakenRounds(3);
 
     }
 
     public static void applyPoison(Pokemon target){
-
         target.setPoisonRounds(3);
     }
 
     public static void applyPoisonDamage(Pokemon target){
-
         if(target.getPoisonRounds() >0){
-            int currentHP = Math.max(target.getHP(),1);
-            int damage = currentHP/8;
+            // int division rounds down so it needs minimum 1 damage
+            int damage = Math.max(1,target.getMaxHP()/8);
 
             int updatedHP = Math.max(0, target.getHP() - damage);
             target.setHP(updatedHP);
@@ -31,7 +27,6 @@ public class StatusEffect{
     }
 
     public static void applyParalysis(Pokemon target){
-
         target.setParalysisRounds(3);
     }
 

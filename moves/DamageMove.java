@@ -35,8 +35,7 @@ public class DamageMove extends Move{
 
         int damage = calculateDamage(user, target);
 
-        int updatedHP = target.getHP() - damage;
-        target.setHP(updatedHP);
+        target.setHP(Math.max(0, target.getHP() - damage));
 
         return user.getName() + " used " + name + " on " + target.getName()
                 + " for " + damage + " damage!";
