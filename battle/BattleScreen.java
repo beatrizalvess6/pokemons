@@ -10,6 +10,7 @@ import javax.swing.*;
 import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 
 public class BattleScreen {
@@ -41,10 +42,12 @@ public class BattleScreen {
     private final JPanel userStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
     private final JPanel enemyStatus = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
     private final JLabel messageLabel = new JLabel("", SwingConstants.CENTER);
+    private final JLabel roundLabel = new JLabel("", SwingConstants.CENTER);
     private final JPanel movePanel = new JPanel(new GridLayout(0, 3, 8, 8));
 
     private volatile boolean waitingForUser = false;
     private volatile CompletableFuture<Move> pendingMove;
+    private volatile boolean closed = false;     // true once the window is gone
     private final Runnable onClose;
 
     public BattleScreen(SingleBattle battle, Runnable onClose) {
@@ -71,21 +74,27 @@ public class BattleScreen {
         // the user's pokemon uses the mirrored file, the Pokemon object itself is not changed
         userSprite.setSprite(Storage.getMirroredPath(battle.getUserPok().getName()));
         enemySprite.setSprite(Storage.getSpritePath(battle.getEnemyPok().getName()));
-        userSprite.setBounds(150, 270, 340, 350);
-        enemySprite.setBounds(830, 270, 340, 350);
+        // both panels end at y = 480, so the two pokemons stand on the same line (middle of the screen)
+        userSprite.setBounds(150, 170, 340, 330);
+        enemySprite.setBounds(760, 170, 440, 330);
         root.add(userSprite);
         root.add(enemySprite);
 
         userStatus.setOpaque(false);
         enemyStatus.setOpaque(false);
-        userStatus.setBounds(24 + 100, 156, 400, 46);
-        enemyStatus.setBounds(WIDTH - 520 - 24 + 20, 156, 400, 46);
-        root.add(userStatus);
-        root.add(enemyStatus);
         userStatus.setBounds(USER_BANNER.x, 150, 400, 46);
         enemyStatus.setBounds(ENEMY_BANNER.x, 150, 400, 46);
+        root.add(userStatus);
+        root.add(enemyStatus);
         root.add(userBox);
         root.add(enemyBox);
+
+        // round number, between the two banners at the top
+        roundLabel.setOpaque(false);                       // just the text, no box
+        roundLabel.setForeground(new Color(74, 42, 30));
+        roundLabel.setFont(new Font("SansSerif", Font.BOLD, 26));
+        roundLabel.setBounds(WIDTH / 2 - 95, 75, 190, 50);
+        root.add(roundLabel);
 
         messageLabel.setOpaque(true);
         messageLabel.setBackground(new Color(255, 249, 228, 225));
@@ -115,10 +124,13 @@ public class BattleScreen {
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.addWindowListener(new java.awt.event.WindowAdapter() {
+            // runs for the X button AND for frame.dispose() at the end of the battle
             @Override
-            public void windowClosing(java.awt.event.WindowEvent e) {
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                closed = true;
                 CompletableFuture<Move> f = pendingMove;
-                if (f != null) f.cancel(true);   // frees the battle thread if the user closes the window
+                if (f != null) f.cancel(true);        // frees the battle thread
+                if (onClose != null) onClose.run();   // shows the menu again and refreshes the balance
             }
         });
         frame.setVisible(true);
@@ -131,8 +143,10 @@ public class BattleScreen {
             SwingUtilities.invokeLater(this::refresh);
             return;
         }
+        if (closed) return;
         Pokemon user = battle.getUserPok();
         Pokemon enemy = battle.getEnemyPok();
+        roundLabel.setText("Round " + Math.max(1, battle.getRound()));
         userBox.update(user);
         enemyBox.update(enemy);
         showStatus(userStatus, user);
@@ -187,11 +201,12 @@ public class BattleScreen {
      * The Swing thread keeps running, so the window stays responsive.
      */
     public Move askMove() {
+        if (closed) throw new CancellationException();   // window is gone, stop the battle thread
         CompletableFuture<Move> f = new CompletableFuture<>();
         pendingMove = f;
         waitingForUser = true;
         refresh();
-        return f.join();      // throws CancellationException if the window was closed
+        return f.join();      // throws CancellationException if the window is closed while waiting
     }
 
     private void chooseMove(Move m) {
@@ -211,8 +226,9 @@ public class BattleScreen {
         }
     }
 
-    // Shows the winner and closes the window
+    // Shows the winner and closes the window (the menu comes back through onClose)
     public void showResult(String text) {
+        if (closed) return;
         SwingUtilities.invokeLater(() -> {
             JOptionPane.showMessageDialog(frame, text, "Battle over", JOptionPane.INFORMATION_MESSAGE);
             frame.dispose();
@@ -264,7 +280,7 @@ public class BattleScreen {
         }
     }
 
-    // Shows a (sprite, scaled to fit, with the feet at the bottom of the panel
+    // Shows a sprite, scaled to fit, centered horizontally with the feet at the bottom of the panel
     private static class SpritePanel extends JComponent {
         private Image sprite;
 
@@ -284,8 +300,8 @@ public class BattleScreen {
             if (iw <= 0 || ih <= 0) return;
             double scale = Math.min((double) getWidth() / iw, (double) getHeight() / ih);
             int w = (int) (iw * scale), h = (int) (ih * scale);
-            int x = 120;
-            int y = 80;
+            int x = (getWidth() - w) / 2;
+            int y = getHeight() - h;
 
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -293,6 +309,7 @@ public class BattleScreen {
             g2.dispose();
         }
     }
+
     // Draws the text (name, "HP: x/y", level) on top of the banners that are part of the background
     private static class NameBox extends JComponent {
         private final int textX;     // relative to this component
@@ -371,5 +388,9 @@ public class BattleScreen {
             g2.drawString(s, 34 - fm.stringWidth(s) / 2, 34 + (fm.getAscent() - fm.getDescent()) / 2);
             g2.dispose();
         }
+    }
+
+    public boolean isClosed(){
+        return closed;
     }
 }

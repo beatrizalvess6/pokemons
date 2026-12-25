@@ -30,6 +30,7 @@ public abstract class SingleBattle extends Battle{
 
     public void startBattle(StartScreen start){
         pickPokemon(start);
+        if (userPok==null||enemyPok==null) return; // user closed the pokemon picker without choosing
         this.last_message = "";
         clearPokemon(this.userPok);
         clearPokemon(this.enemyPok);
@@ -47,6 +48,7 @@ public abstract class SingleBattle extends Battle{
     }
 
     public void battleRounds(){
+        screen.pause(1000);
         if(userPok.getSpd()>enemyPok.getSpd()){
             fastPok=userPok;
             slowPok=enemyPok;
@@ -55,13 +57,14 @@ public abstract class SingleBattle extends Battle{
             fastPok=enemyPok;
             slowPok=userPok;
         }
-        while(!isOver()){
+        while(!isOver() && !screen.isClosed()){
             super.nextRound();
             playTurn(fastPok);
-            if(!isOver()){ // game can end mid round
+            if(!isOver() && !screen.isClosed()){ // game can end mid round
                 playTurn(slowPok);
             }
         }
+        if (screen.isClosed()) return; // if the user closes the window mid battle
         screen.showResult(endBattle());
     }
 
@@ -125,12 +128,14 @@ public abstract class SingleBattle extends Battle{
     }
 
     public String endBattle(){
-        if(super.isWin()){
+        if(!super.isWin()){
+            return String.format("%s\n" + "The winner is %s.", getLast_message(), getWinner().getName());
+        }
             // aumentar dinheiro no banco se o user ganhou
             Storage.updateBalance(super.calculateMoney());
             userPok.updateXP(super.calculateXP());
-        }
-        return String.format("%s\n" + "The winner is %s.", getLast_message(), getWinner().getName());
+            return String.format("%s\n" + "The winner is %s, added %d XP.\n+%d pokecoins to bank.",
+                    getLast_message(), getWinner().getName(), super.calculateXP(), super.calculateMoney());
     }
 
     public String getLast_message() {
@@ -148,10 +153,13 @@ public abstract class SingleBattle extends Battle{
     public String enemyMove(Pokemon player){
         // computer picks a random move
         if(player.checkFallback()){
-            Move m = player.getFallback();
-            m.apply(player, userPok);
+            return player.getFallback().apply(player, userPok);
         }
-        int rand = (int) (Math.random() * player.getMovesIdx().length);
+        int rand;
+        do{
+            rand = (int) (Math.random() * player.getMovesIdx().length);
+        }while(player.getMoveObject(rand).getCurrentPP()==0);
+
         last_message=player.applyMove(rand, userPok);
         // return last message
         return last_message;
