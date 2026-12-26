@@ -157,17 +157,22 @@ public class BattleScreen {
         roundLabel.setText("Round " + Math.max(1, battle.getRound()));
         userBox.update(user);
         enemyBox.update(enemy);
-        showStatus(userStatus, user);
-        showStatus(enemyStatus, enemy);
+        showStatus(userStatus, user, false);
+        showStatus(enemyStatus, enemy, true);
         showMessage(battle.getLast_message());
         showMoveButtons(user);
     }
 
-    private void showStatus(JPanel panel, Pokemon p) {
+    private void showStatus(JPanel panel, Pokemon p, boolean typeOnRight) {
         panel.removeAll();
+        JLabel typeBadge = typeBadge(p.getType());
+        if (!typeOnRight && typeBadge != null) panel.add(typeBadge);
+
         if (p.getPoisonRounds() > 0) panel.add(new StatusBadge(POISON, p.getPoisonRounds()));
         if (p.getParalysisRounds() > 0) panel.add(new StatusBadge(PARALYSIS, p.getParalysisRounds()));
         if (p.getWeakenRounds() > 0) panel.add(new StatusBadge(WEAKEN, p.getWeakenRounds()));
+
+        if (typeOnRight && typeBadge != null) panel.add(typeBadge);
         panel.revalidate();
         panel.repaint();
     }
@@ -200,6 +205,17 @@ public class BattleScreen {
         movePanel.repaint();
         fallbackPanel.revalidate();
         fallbackPanel.repaint();
+    }
+
+    // the pokemon's type icon
+    private JLabel typeBadge(String type) {
+        ImageIcon icon = typeIcon(type);
+        if (icon == null) return null;
+        JLabel label = new JLabel(icon, SwingConstants.CENTER);
+        label.setPreferredSize(new Dimension(44, 44));                 // same size as the status badges
+        String t = type.trim();
+        label.setToolTipText(t.substring(0, 1).toUpperCase() + t.substring(1).toLowerCase());
+        return label;
     }
 
     // icon for fire/water/grass/ground/rock
