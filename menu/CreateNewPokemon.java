@@ -394,8 +394,8 @@ public class CreateNewPokemon {
     // copies the sprite to the sprites folder and creates the mirrored one
     private boolean saveSprites(String name) {
         try {
-            String originalPath = "external_memory/sprites/" + name + ".gif";
-            String mirroredPath = "external_memory/mirrored_sprites/" + name + ".gif";
+            String originalPath = "external_memory/sprites/" + name.toLowerCase() + ".gif";
+            String mirroredPath = "external_memory/mirrored_sprites/" + name.toLowerCase() + ".gif";
 
             Files.createDirectories(Path.of("external_memory/sprites"));
             Files.createDirectories(Path.of("external_memory/mirrored_sprites"));
