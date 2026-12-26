@@ -11,6 +11,10 @@ public class Fallback extends Move{
         this.power= 60;
     }
 
+    public String getType(){
+        return "";
+    }
+
     public int calculateDamage(Pokemon user, Pokemon target){
         // damage = max(1, round(power x  (atk / def) x multiplier x (level +4)/25)
 

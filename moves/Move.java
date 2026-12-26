@@ -8,6 +8,8 @@ public abstract class Move {
     int currentPP;
     int maxPP;
 
+    public abstract String getType();
+
     protected Move(String name, int maxPP){
         this.name = name;
         this.maxPP = maxPP;

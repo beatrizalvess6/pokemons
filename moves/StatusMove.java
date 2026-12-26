@@ -6,6 +6,10 @@ public class StatusMove extends Move{
 
     private final String statusEffect;
 
+    public String getType(){
+        return "";
+    }
+
     public StatusMove(String name, int currentPP, String statusEffect){
 
         super(name, currentPP);

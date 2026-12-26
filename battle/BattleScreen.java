@@ -1,7 +1,6 @@
 package battle;
 
 import external_memory.Storage;
-import moves.Fallback;
 import moves.Move;
 import moves.MultiplierTable;
 import pokemon.Pokemon;
@@ -10,6 +9,8 @@ import javax.swing.*;
 import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 
@@ -28,15 +29,15 @@ public class BattleScreen {
     private static final Rectangle USER_BANNER = new Rectangle(100, 55, 355, 90);
     private static final int USER_TEXT_X = 180, USER_LEVEL_X = 110;
     private static final Rectangle ENEMY_BANNER = new Rectangle(850, 55, 405, 90);
-    private static final int ENEMY_TEXT_X = 980, ENEMY_LEVEL_X = 1176;
+    private static final int ENEMY_TEXT_X = 1100, ENEMY_LEVEL_X = 1176;
     private static final int ROW1_Y = 82;    // name line
     private static final int ROW2_Y = 121;   // "HP: x/y" line
     private static final int LEVEL_Y = 100;  // center of the level circle
 
     private final SingleBattle battle;
     private final JFrame frame = new JFrame("Battle");
-    private final NameBox userBox = new NameBox(USER_BANNER, USER_TEXT_X, USER_LEVEL_X);
-    private final NameBox enemyBox = new NameBox(ENEMY_BANNER, ENEMY_TEXT_X, ENEMY_LEVEL_X);
+    private final NameBox userBox = new NameBox(USER_BANNER, USER_TEXT_X, USER_LEVEL_X, false);
+    private final NameBox enemyBox = new NameBox(ENEMY_BANNER, ENEMY_TEXT_X, ENEMY_LEVEL_X, true);
     private final SpritePanel userSprite = new SpritePanel();
     private final SpritePanel enemySprite = new SpritePanel();
     private final JPanel userStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
@@ -44,6 +45,9 @@ public class BattleScreen {
     private final JLabel messageLabel = new JLabel("", SwingConstants.CENTER);
     private final JLabel roundLabel = new JLabel("", SwingConstants.CENTER);
     private final JPanel movePanel = new JPanel(new GridLayout(0, 3, 8, 8));
+    private final JPanel fallbackPanel = new JPanel(new BorderLayout());
+
+    private final Map<String, ImageIcon> typeIcons = new HashMap<>();   // loaded once per type
 
     private volatile boolean waitingForUser = false;
     private volatile CompletableFuture<Move> pendingMove;
@@ -74,7 +78,7 @@ public class BattleScreen {
         // the user's pokemon uses the mirrored file, the Pokemon object itself is not changed
         userSprite.setSprite(Storage.getMirroredPath(battle.getUserPok().getName()));
         enemySprite.setSprite(Storage.getSpritePath(battle.getEnemyPok().getName()));
-        // both panels end at y = 480, so the two pokemons stand on the same line (middle of the screen)
+
         userSprite.setBounds(150, 170, 340, 330);
         enemySprite.setBounds(760, 170, 440, 330);
         root.add(userSprite);
@@ -107,6 +111,10 @@ public class BattleScreen {
         movePanel.setOpaque(false);
         movePanel.setBounds(220, 604, 840, 100);
         root.add(movePanel);
+
+        fallbackPanel.setOpaque(false);
+        fallbackPanel.setBounds(20, 604, 190, 46);   // same top and row height as the first row of the grid
+        root.add(fallbackPanel);
 
         JButton info = new JButton(new ImageIcon(new ImageIcon(INFO).getImage()
                 .getScaledInstance(40, 40, Image.SCALE_SMOOTH)));
@@ -175,19 +183,56 @@ public class BattleScreen {
 
     private void showMoveButtons(Pokemon user) {
         movePanel.removeAll();
+        fallbackPanel.removeAll();
+        boolean fallbackOnLeft = user.getMoves().length >= 6;   // 6 moves fill the 2x3 grid
+
         for (Move m : user.getMoves()) {
-            movePanel.add(moveButton(m, waitingForUser && m.getCurrentPP() > 0, true));   // PP 0 -> disabled
+            movePanel.add(moveButton(m, waitingForUser && m.getCurrentPP() > 0, true));
         }
-        if (user.checkFallback()) {  // all PP are 0
-            movePanel.add(moveButton(user.getFallback(), waitingForUser, false));
+        if (user.checkFallback()) {
+            if (fallbackOnLeft) {
+                fallbackPanel.add(moveButton(user.getFallback(), waitingForUser, false), BorderLayout.CENTER);
+            } else {
+                movePanel.add(moveButton(user.getFallback(), waitingForUser, false));
+            }
         }
         movePanel.revalidate();
         movePanel.repaint();
+        fallbackPanel.revalidate();
+        fallbackPanel.repaint();
+    }
+
+    // icon for fire/water/grass/ground/rock
+    // null for anything else ("")
+    private ImageIcon typeIcon(String type) {
+        if (type == null) return null;
+        String key = type.trim().toLowerCase();
+        if (!(key.equals("fire") || key.equals("water") || key.equals("grass")
+                || key.equals("ground") || key.equals("rock"))) {
+            return null;
+        }
+        return typeIcons.computeIfAbsent(key, k -> new ImageIcon(
+                new ImageIcon(Storage.getTypeIcon(k)).getImage().getScaledInstance(36, 36, Image.SCALE_SMOOTH)));
     }
 
     private JButton moveButton(Move m, boolean enabled, boolean showPP) {
-        String text = "<html><center>" + m.getName() + (showPP ? "<br>PP: " + m.getCurrentPP() : "<br>(fallback)") + "</center></html>";
-        JButton b = new JButton(text);
+        String text = "<html><center>" + m.getName() + (showPP ? "<br>PP: " + m.getCurrentPP() : "") + "</center></html>";
+        ImageIcon icon = showPP ? typeIcon(m.getType()) : null;
+
+        JButton b = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (icon != null) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    if (!isEnabled()) {
+                        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
+                    }
+                    icon.paintIcon(this, g2, 8, (getHeight() - icon.getIconHeight()) / 2);
+                    g2.dispose();
+                }
+            }
+        };
         b.setFont(new Font("SansSerif", Font.BOLD, 14));
         b.setEnabled(enabled);
         b.setFocusPainted(false);
@@ -312,12 +357,14 @@ public class BattleScreen {
 
     // Draws the text (name, "HP: x/y", level) on top of the banners that are part of the background
     private static class NameBox extends JComponent {
-        private final int textX;     // relative to this component
+        private final int textX;     // relative to this component (left edge, or right edge if alignRight)
         private final int levelX;
+        private final boolean alignRight;
         private String name = "";
         private int hp, maxHp, level;
 
-        NameBox(Rectangle area, int textAbsX, int levelAbsX) {
+        NameBox(Rectangle area, int textAbsX, int levelAbsX, boolean alignRight) {
+            this.alignRight = alignRight;
             setBounds(area);
             this.textX = textAbsX - area.x;
             this.levelX = levelAbsX - area.x;
@@ -340,20 +387,24 @@ public class BattleScreen {
 
             g2.setColor(brown);
             g2.setFont(new Font("SansSerif", Font.BOLD, 24));
-            drawText(g2, name, textX, ROW1_Y - getY(), false);
+            drawText(g2, name, textX, ROW1_Y - getY(), alignRight ? RIGHT : LEFT);
             g2.setFont(new Font("SansSerif", Font.PLAIN, 20));
-            drawText(g2, "HP: " + hp + "/" + maxHp, textX, ROW2_Y - getY(), false);
+            drawText(g2, "HP: " + hp + "/" + maxHp, textX, ROW2_Y - getY(), alignRight ? RIGHT : LEFT);
 
             g2.setFont(new Font("SansSerif", Font.BOLD, 30));
             g2.setColor(Color.WHITE);
-            drawText(g2, String.valueOf(level), levelX, LEVEL_Y - getY(), true);
+            drawText(g2, String.valueOf(level), levelX, LEVEL_Y - getY(), CENTER);
             g2.dispose();
         }
 
-        // Draws text with (x, cy) as the left (or center) point and vertical center
-        private static void drawText(Graphics2D g2, String s, int x, int cy, boolean centered) {
+        private static final int LEFT = 0, CENTER = 1, RIGHT = 2;
+
+        // Draws text with (x, cy) as the left, center or right point (see 'align') and vertical center
+        private static void drawText(Graphics2D g2, String s, int x, int cy, int align) {
             FontMetrics fm = g2.getFontMetrics();
-            int tx = centered ? x - fm.stringWidth(s) / 2 : x;
+            int tx = x;
+            if (align == CENTER) tx = x - fm.stringWidth(s) / 2;
+            else if (align == RIGHT) tx = x - fm.stringWidth(s);
             int ty = cy + (fm.getAscent() - fm.getDescent()) / 2;
             g2.drawString(s, tx, ty);
         }

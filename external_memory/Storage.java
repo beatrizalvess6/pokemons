@@ -3,10 +3,8 @@ package external_memory;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,7 +20,6 @@ public class Storage {
 
     // paths
     private static final String BASE_DIR = "external_memory";
-    private static final String STORAGE_FILE = BASE_DIR + "/storage.dat";
     private static final String POKEMONS_FILE = BASE_DIR + "/pokemons.txt";
     private static final String MOVES_FILE = BASE_DIR + "/moves.txt";
     private static final String BALANCE_FILE = BASE_DIR + "/balance.txt";
@@ -37,7 +34,6 @@ public class Storage {
     private static final String POISON_ICON = BATTLE_SCREEN_DIR + "/poison.png";
     private static final String WEAKEN_ICON = BATTLE_SCREEN_DIR + "/weaken.png";
     private static final String INFO_ICON = BATTLE_SCREEN_DIR + "/info.png";
-
 
     // the user can have only MAX_POKEMONS and MAX_MOVES
     private static final int MAX_POKEMONS = 20;
@@ -552,6 +548,10 @@ public class Storage {
         }
 
         return true;
+    }
+
+    public static String getTypeIcon(String type){
+        return BATTLE_SCREEN_DIR  + "/" + type.toLowerCase() + ".png";
     }
 
 }

@@ -11,6 +11,10 @@ public class HealingMove extends Move{
         this.healingPower = healingPower;
     }
 
+    public String getType(){
+        return "";
+    }
+
     @Override
     public String apply(Pokemon user, Pokemon target){
 
