@@ -165,19 +165,20 @@ public abstract class SingleBattle extends Battle{
     }
 
     public String enemyMove(Pokemon player){
-        // computer picks a random move
-        if(player.checkFallback()){
-            lastEnemyMove = player.getFallback();
-            return player.getFallback().apply(player, userPok);
+        java.util.List<Integer> usable = new java.util.ArrayList<>();
+        for (int i = 0; i < player.getMovesIdx().length; i++) {
+            if (player.getMoveObject(i).getCurrentPP() > 0) usable.add(i); // put into an array all usable moves
         }
-        int rand;
-        do{
-            rand = (int) (Math.random() * player.getMovesIdx().length);
-        }while(player.getMoveObject(rand).getCurrentPP()==0); // cant pick a move with 0 PP
 
+        if (usable.isEmpty()) {  // no PP left in any move -> fallback
+            lastEnemyMove = player.getFallback();
+            last_message = lastEnemyMove.apply(player, userPok);
+            return last_message;
+        }
+
+        int rand = usable.get((int) (Math.random() * usable.size())); // pick random number from the length of the usable array
         lastEnemyMove = player.getMoveObject(rand);
-        last_message=player.applyMove(rand, userPok);
-        // return last message
+        last_message = player.applyMove(rand, userPok);
         return last_message;
     }
 }

@@ -164,12 +164,13 @@ public class Pokemon {
         }
     }
 
-    public boolean checkFallback(){
-        for (int i =0; i< movesIdx.length; i++){
+    public boolean checkFallback() {
+        for (int i = 0; i < moves.length; i++) {
             if (getMoveObject(i).hasPP()) {
-                return false; // if at least one move has PP
+                return false; // at least one move still has PP
             }
-            } return true;
+        }
+        return true; // every move is at 0 PP
     }
 
     public Move getFallback(){ return fallback;}
