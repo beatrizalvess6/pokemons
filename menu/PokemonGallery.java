@@ -9,7 +9,6 @@ import javax.swing.*;
 import java.awt.*;
 
 public class PokemonGallery {
-
     /**
      * This class displays a gallery that has all of the pokemons stored in Storage.
      * If the user selects a specific pokemon, they can visualize its specs.

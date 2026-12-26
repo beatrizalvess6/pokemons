@@ -23,7 +23,6 @@ import org.w3c.dom.*;
 import java.awt.image.WritableRaster;
 
 public class CreateNewPokemon {
-
     /**
      * This class creates a form for the user to create a new pokemon.
      * The user can enter the name, type, stats, growth values and moves,
@@ -58,7 +57,7 @@ public class CreateNewPokemon {
     private JLabel spriteLabel;
     private JLabel preview;
 
-    // CONSTRUCTOR: creates the dialog window and the form
+    // creates the dialog window and the form
     public CreateNewPokemon(StartScreen screen) {
 
         dialog = new JDialog(screen.getFrame(), "New pokemon", true);
@@ -201,7 +200,6 @@ public class CreateNewPokemon {
     }
 
     // VALIDATIONS
-
     // 1. checking if a field has a valid int (the min depends on the field: base or growth)
     private boolean isValidInt(JTextField field, String fieldName, int minimum) {
         try {
@@ -232,10 +230,12 @@ public class CreateNewPokemon {
         return true;
     }
 
-    // 2. checking if the name the user wants to give the pokemon is valid
-    // a valid name means it's not empty, can only have letters and numbers
-    // (bc this will be used when creating the files) and there isn't already
-    // a pokemon with the same name
+    /**
+     * 2. checking if the name the user wants to give the pokemon is valid
+     * a valid name means it's not empty, can only have letters and numbers
+     * (bc this will be used when creating the files) and there isn't already
+     * a pokemon with the same name
+    */
     private boolean isValidName() {
         String name = nameField.getText().trim();
 
@@ -415,19 +415,19 @@ public class CreateNewPokemon {
     // this calls all the validation methods to check if the info the user gave is valid
     // and creates the pokemon
     private void savePokemon() {
-        // is the name valid??
+        // is the name valid?
         if (!isValidName()) {
             return;
         }
-        // are the stats valid (according to their diff min values)??
+        // are the stats valid (according to their diff min values)?
         if (!areValidStats()) {
             return;
         }
-        // did the user selected 4 diff moves??
+        // did the user select 4 diff moves?
         if (!areValidMoves()) {
             return;
         }
-        // did the user provide a valid sprite for the pokemon???
+        // did the user provide a valid sprite for the pokemon?
         if (sprite == null) {
             JOptionPane.showMessageDialog(dialog,
                     "Please select a Pokemon sprite.");

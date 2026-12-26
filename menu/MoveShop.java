@@ -4,7 +4,6 @@ package menu;
 import external_memory.Storage;
 import moves.*;
 import pokemon.*;
-import menu.*;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -16,7 +15,7 @@ public class MoveShop {
      * This class creates a shop where the user can purchase new moves for their pokemons.
      * It displays all of the available moves, their properties, prices and the user's balance.
      * The user can select a move, choose a pokemon and complete the purchase.
-     * It also includes some validations to make sure the purchase can happen, otherwise it is cancelled.
+     * It also includes some validations to make sure the purchase can happen, otherwise it is canceled.
      */
 
     // dimensions for the dialog
@@ -27,7 +26,7 @@ public class MoveShop {
     private JLabel balanceLabel;
     private JTable table;
 
-    // CONSTRUCTOR: creates the shop window and displays all the moves and buttons
+    // creates the shop window and displays all the moves and buttons
     public MoveShop(StartScreen screen) {
         dialog = new JDialog(screen.getFrame(), "Move shop", true);
         dialog.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);

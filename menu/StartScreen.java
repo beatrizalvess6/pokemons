@@ -9,7 +9,6 @@ import javax.swing.*;
 import java.awt.*;
 
 public class StartScreen {
-
     /**
      * This class represents the main menu of our Pokemon Battle game.
      * The user can access the pokemon creation form, gallery,
@@ -24,7 +23,7 @@ public class StartScreen {
     private JFrame frame;
     private JLabel balanceLabel;
 
-    // CONSTRUCTOR: initializes the main menu and builds it
+    // initializes the main menu and builds it
     public StartScreen() {
 
         frame = new JFrame("Pokemon Menu");
@@ -123,7 +122,7 @@ public class StartScreen {
         DisplayPokemons grid = new DisplayPokemons(Storage.loadAllPokemons(), p -> {
             int answer = JOptionPane.showConfirmDialog(picker,
                     "Delete " + p.getName() + "? This can't be undone.",
-                    "Confirm", JOptionPane.YES_NO_OPTION);
+                    "Confirm", JOptionPane.YES_NO_OPTION); // confirmation before deleting
             if (answer == JOptionPane.YES_OPTION) {
                 if (Storage.deletePokemon(p.getName())) {
                     JOptionPane.showMessageDialog(picker, p.getName() + " was deleted.");
@@ -145,7 +144,7 @@ public class StartScreen {
         picker.setVisible(true);
     }
 
-    // this opens the gallery that displays all pokemons stored
+    // this opens the gallery that displays all stored pokemons
     private void pokemonGallery() {
         PokemonGallery gallery = new PokemonGallery(this);
         gallery.show();
@@ -160,11 +159,13 @@ public class StartScreen {
     }
 
     public void customBattle() {
+        // calls a user picked battle
         UserPicked battle = new UserPicked();
         battle.startBattle(this);
     }
 
     public void randomBattle() {
+        // calls a random battle
         Random battle = new Random();
         battle.startBattle(this);
     }

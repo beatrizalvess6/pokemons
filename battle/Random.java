@@ -1,6 +1,5 @@
 package battle;
 
-import java.util.Arrays;
 import external_memory.Storage;
 import menu.StartScreen;
 import pokemon.Pokemon;

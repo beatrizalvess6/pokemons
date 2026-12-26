@@ -50,6 +50,7 @@ public class DisplayPokemons extends JPanel {
     }
 
     private ImageIcon loadSprite(String name) {
+        // gets the sprite from the external memory and creates an image, used for the squares in the pokemon grid
         ImageIcon icon = loadScaledSprite(SPRITES_DIR + name + ".gif", SPRITE_SIZE);
         if (icon == null) {
             icon = loadScaledSprite(SPRITES_DIR + name.toLowerCase() + ".gif", SPRITE_SIZE);
@@ -62,7 +63,8 @@ public class DisplayPokemons extends JPanel {
          * loads a sprite from a file path
          * if it's bigger than the threshold it gets scaled
          * otherwise it's returned as it is and gifs keep their animations
-         * returns null if the file doesn't exist
+         * returns null if the file doesn't exist.
+         * used inside loadSprite.
          */
         int threshold = 100;
         File file = new File(path);
