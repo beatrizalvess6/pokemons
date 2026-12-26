@@ -18,7 +18,7 @@ public abstract class Battle {
          * This amount is always at least 50, and increases 5XP
          * per round that was fought.
          */
-        return this.round*20;//return 50+this.round*5;
+        return 50+this.round*5;
     }
 
     public int calculateMoney(){

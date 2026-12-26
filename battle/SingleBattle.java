@@ -1,12 +1,12 @@
 package battle;
 import external_memory.Storage;
 import menu.StartScreen;
-import moves.Move;
+import moves.*;
 import pokemon.Pokemon;
-import moves.StatusEffect;
 
 public abstract class SingleBattle extends Battle{
     private String last_message; // message that should be shown on the battle screen
+    private Move lastEnemyMove;
     private Pokemon userPok; // pokemon the user will play as
     private Pokemon enemyPok; // pokemon played by the computer
     private Pokemon fastPok; // pokemon that goes first
@@ -74,9 +74,11 @@ public abstract class SingleBattle extends Battle{
         if(player==enemyPok){
             target = userPok;
         }
+        Move used = null;
         if (!StatusEffect.isParalysed(player)) {
             if(player==userPok){
                 Move m = screen.askMove();
+                used = m;
                 if (m.getName().equals("Fallback"))
                     last_message = m.apply(player, target);
                 else{
@@ -86,10 +88,18 @@ public abstract class SingleBattle extends Battle{
             }
             else {
                 last_message = enemyMove(player);
+                used = lastEnemyMove;
             }
         }
         else{
             last_message = player.getName() + " is paralysed. Turn skipped.";
+        }
+        // animation
+        if (used instanceof DamageMove || used instanceof Fallback || used instanceof StatusMove) {
+            screen.playAttackEffect(player == userPok, used.getType());
+        }
+        if(used instanceof HealingMove){
+            screen.playHealingEffect(player == userPok);
         }
         // refresh battle screen
         screen.refresh();
@@ -153,6 +163,7 @@ public abstract class SingleBattle extends Battle{
     public String enemyMove(Pokemon player){
         // computer picks a random move
         if(player.checkFallback()){
+            lastEnemyMove = player.getFallback();
             return player.getFallback().apply(player, userPok);
         }
         int rand;
@@ -160,6 +171,7 @@ public abstract class SingleBattle extends Battle{
             rand = (int) (Math.random() * player.getMovesIdx().length);
         }while(player.getMoveObject(rand).getCurrentPP()==0);
 
+        lastEnemyMove = player.getMoveObject(rand);
         last_message=player.applyMove(rand, userPok);
         // return last message
         return last_message;

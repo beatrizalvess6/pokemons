@@ -9,10 +9,14 @@ import javax.swing.*;
 import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
+import java.awt.geom.Point2D;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class BattleScreen {
     private static final String BACKGROUND = Storage.getBackgroundFile();
@@ -23,6 +27,12 @@ public class BattleScreen {
 
     private static final int WIDTH = 1280;
     private static final int HEIGHT = 720;
+
+    // attack animation: the projectile flies for FLIGHT_MS, then the impact lasts IMPACT_MS
+    private static final int FLIGHT_MS = 450;
+    private static final int IMPACT_MS = 300;
+    // healing effect: how long the green sparks last
+    private static final int HEAL_MS = 1200;
 
     // The name banners are already painted in the background. These numbers say where they are,
     // so the text can be drawn on top. Use the block that matches your background image
@@ -40,6 +50,7 @@ public class BattleScreen {
     private final NameBox enemyBox = new NameBox(ENEMY_BANNER, ENEMY_TEXT_X, ENEMY_LEVEL_X, true);
     private final SpritePanel userSprite = new SpritePanel();
     private final SpritePanel enemySprite = new SpritePanel();
+    private final EffectLayer effectLayer = new EffectLayer();
     private final JPanel userStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
     private final JPanel enemyStatus = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
     private final JLabel messageLabel = new JLabel("", SwingConstants.CENTER);
@@ -125,6 +136,11 @@ public class BattleScreen {
         info.setBounds(WIDTH - 40 - 24, HEIGHT - 40 - 40, 44, 44);
         info.addActionListener(ev -> showMultiplierTable());
         root.add(info);
+
+        // attack effects are drawn on a transparent layer above everything else
+        effectLayer.setBounds(0, 0, WIDTH, HEIGHT);
+        root.add(effectLayer);
+        root.setComponentZOrder(effectLayer, 0);
 
         frame.setContentPane(root);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -287,6 +303,130 @@ public class BattleScreen {
         }
     }
 
+    // attack animation called from battle, a projectile in the color of the move's type flies
+    // from the attacker to the target, then screen refreshes
+    public void playAttackEffect(boolean fromUser, String type) {
+        if (closed) return;
+        CountDownLatch done = new CountDownLatch(1);
+        SwingUtilities.invokeLater(() -> startEffect(fromUser, type, done));
+        try {
+            done.await(3, TimeUnit.SECONDS);       // safety timeout
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void startEffect(boolean fromUser, String type, CountDownLatch done) {
+        if (closed) {
+            done.countDown();
+            return;
+        }
+        SpritePanel attacker = fromUser ? userSprite : enemySprite;
+        SpritePanel target = fromUser ? enemySprite : userSprite;
+        Point2D.Double from = spriteCenter(attacker);
+        Point2D.Double to = spriteCenter(target);
+        Point base = target.getLocation();               // to put the target back after the shake
+        long start = System.nanoTime();
+        effectLayer.begin(effectColor(type), typeIcon(type));
+
+        javax.swing.Timer timer = new javax.swing.Timer(15, null);
+        timer.addActionListener(ev -> {
+            long elapsed = (System.nanoTime() - start) / 1_000_000L;
+            if (closed || elapsed >= FLIGHT_MS + IMPACT_MS) {
+                timer.stop();
+                target.setLocation(base);
+                effectLayer.end();
+                done.countDown();
+                return;
+            }
+            if (elapsed < FLIGHT_MS) {
+                double f = elapsed / (double) FLIGHT_MS;
+                double t = f * f; // speeds up like a thrown object
+                double x = from.x + (to.x - from.x) * t;
+                double y = from.y + (to.y - from.y) * t - 70 * Math.sin(Math.PI * f);   // small arc
+                effectLayer.fly(x, y);
+            } else {
+                double t = (elapsed - FLIGHT_MS) / (double) IMPACT_MS;
+                effectLayer.impact(to.x, to.y, t);
+                int dx = (int) Math.round(Math.sin(t * 40) * 10 * (1 - t));  // shake that fades out
+                target.setLocation(base.x + dx, base.y);
+            }
+        });
+        timer.start();
+    }
+
+    // healing effect called from battle, green sparks flutter around the healed pokemon
+    public void playHealingEffect(boolean forUser) {
+        if (closed) return;
+        CountDownLatch done = new CountDownLatch(1);
+        SwingUtilities.invokeLater(() -> startHealEffect(forUser, done));
+        try {
+            done.await(3, TimeUnit.SECONDS);       // safety timeout
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void startHealEffect(boolean forUser, CountDownLatch done) {
+        if (closed) {
+            done.countDown();
+            return;
+        }
+        SpritePanel panel = forUser ? userSprite : enemySprite;
+        Point2D.Double c = spriteCenter(panel);
+        double r = Math.min(panel.getWidth(), panel.getHeight()) * 0.35;   // size of the area around the pokemon
+
+        Color[] greens = {new Color(110, 235, 120), new Color(170, 255, 160), new Color(60, 200, 90), new Color(220, 255, 210)};
+        java.util.Random rnd = new java.util.Random();
+        ArrayList<Spark> sparks = new ArrayList<>();
+        for (int i = 0; i < 26; i++) {
+            Spark sp = new Spark();
+            sp.x0 = c.x + (rnd.nextDouble() * 2 - 1) * r;                  // start around the body
+            sp.y0 = c.y + (rnd.nextDouble() * 2 - 1) * r * 0.6 + r * 0.3;
+            sp.rise = 70 + rnd.nextDouble() * 80;                          // how far it floats up
+            sp.amp = 8 + rnd.nextDouble() * 14;                            // side to side flutter
+            sp.freq = 1.2 + rnd.nextDouble() * 1.3;
+            sp.phase = rnd.nextDouble() * 2 * Math.PI;
+            sp.delay = rnd.nextDouble() * 0.45;                            // sparks appear one after another
+            sp.life = 0.35 + rnd.nextDouble() * 0.2;
+            sp.size = 5 + rnd.nextDouble() * 6;
+            sp.color = greens[rnd.nextInt(greens.length)];
+            sparks.add(sp);
+        }
+        effectLayer.beginHeal(c, r * 1.3, sparks);
+
+        long start = System.nanoTime();
+        javax.swing.Timer timer = new javax.swing.Timer(15, null);
+        timer.addActionListener(ev -> {
+            double t = (System.nanoTime() - start) / 1_000_000.0 / HEAL_MS;
+            if (closed || t >= 1) {
+                timer.stop();
+                effectLayer.end();
+                done.countDown();
+                return;
+            }
+            effectLayer.heal(t);
+        });
+        timer.start();
+    }
+
+    // roughly the middle of the pokemon (the feet are at the bottom of the panel)
+    private static Point2D.Double spriteCenter(JComponent panel) {
+        return new Point2D.Double(panel.getX() + panel.getWidth() / 2.0, panel.getY() + panel.getHeight() * 0.6);
+    }
+
+    private static Color effectColor(String type) {
+        String key = type == null ? "" : type.trim().toLowerCase();
+        switch (key) {
+            case "fire":   return new Color(255, 120, 40);
+            case "water":  return new Color(60, 140, 230);
+            case "grass":  return new Color(80, 180, 70);
+            case "ground": return new Color(170, 120, 60);
+            case "rock":   return new Color(130, 130, 150);
+            default:       return new Color(255, 236, 160);   // neutral (fallback / status)
+        }
+    }
+
     // Shows the winner and closes the window (the menu comes back through onClose)
     public void showResult(String text) {
         if (closed) return;
@@ -369,6 +509,175 @@ public class BattleScreen {
             g2.drawImage(sprite, x, y, w, h, this);             // 'this' as observer keeps the gif animating
             g2.dispose();
         }
+    }
+
+    // Transparent layer on top of the whole window where the attack effect is drawn
+    private static class EffectLayer extends JComponent {
+        private final ArrayList<Point2D.Double> trail = new ArrayList<>();
+        private Point2D.Double head;          // projectile position while it flies
+        private Point2D.Double impactAt;      // where it hit
+        private double impactT = -1;          // 0 to 1 progress of the impact, -1 = no impact yet
+        private Color color = Color.WHITE;
+        private ImageIcon icon;
+
+        // healing sparks
+        private final ArrayList<Spark> sparks = new ArrayList<>();
+        private Point2D.Double healAt;
+        private double healRadius;
+        private double healT = -1;            // 0 to 1 progress of the healing effect, -1 = not healing
+
+        EffectLayer() {
+            setOpaque(false);
+            setVisible(false);
+        }
+
+        @Override
+        public boolean contains(int x, int y) {
+            return false;                     // never blocks clicks on the buttons below
+        }
+
+        void begin(Color c, ImageIcon i) {
+            color = c;
+            icon = i;
+            trail.clear();
+            head = null;
+            impactAt = null;
+            impactT = -1;
+            sparks.clear();
+            healT = -1;
+            setVisible(true);
+        }
+
+        void beginHeal(Point2D.Double center, double radius, ArrayList<Spark> list) {
+            begin(color, null);
+            healAt = center;
+            healRadius = radius;
+            sparks.addAll(list);
+            healT = 0;
+            repaint();
+        }
+
+        void heal(double t) {
+            healT = t;
+            repaint();
+        }
+
+        void fly(double x, double y) {
+            head = new Point2D.Double(x, y);
+            trail.add(head);
+            if (trail.size() > 9) trail.remove(0);
+            repaint();
+        }
+
+        void impact(double x, double y, double t) {
+            head = null;
+            trail.clear();
+            impactAt = new Point2D.Double(x, y);
+            impactT = t;
+            repaint();
+        }
+
+        void end() {
+            head = null;
+            trail.clear();
+            impactAt = null;
+            impactT = -1;
+            sparks.clear();
+            healT = -1;
+            setVisible(false);
+        }
+
+        private static Color alpha(Color c, int a) {
+            return new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.max(0, Math.min(255, a)));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            // fading trail behind the projectile
+            int n = trail.size();
+            for (int i = 0; i < n; i++) {
+                double k = (i + 1) / (double) n;
+                int r = (int) (6 + 12 * k);
+                Point2D.Double p = trail.get(i);
+                g2.setColor(alpha(color, (int) (20 + 110 * k)));
+                g2.fillOval((int) (p.x - r), (int) (p.y - r), 2 * r, 2 * r);
+            }
+
+            // the projectile: glow + type icon (or a coloured orb if the type has no icon)
+            if (head != null) {
+                int x = (int) head.x, y = (int) head.y;
+                g2.setColor(alpha(color, 90));
+                g2.fillOval(x - 30, y - 30, 60, 60);
+                if (icon != null) {
+                    icon.paintIcon(this, g2, x - icon.getIconWidth() / 2, y - icon.getIconHeight() / 2);
+                } else {
+                    g2.setColor(color);
+                    g2.fillOval(x - 16, y - 16, 32, 32);
+                    g2.setColor(Color.WHITE);
+                    g2.setStroke(new BasicStroke(2f));
+                    g2.drawOval(x - 16, y - 16, 32, 32);
+                }
+            }
+
+            // impact: white flash, expanding ring and sparks
+            if (impactT >= 0 && impactAt != null) {
+                double t = Math.min(1, impactT);
+                double fade = 1 - t;
+                int cx = (int) impactAt.x, cy = (int) impactAt.y;
+                int r = (int) (20 + 80 * t);
+
+                int flash = (int) (40 * fade) + 4;
+                g2.setColor(alpha(Color.WHITE, (int) (170 * fade)));
+                g2.fillOval(cx - flash, cy - flash, 2 * flash, 2 * flash);
+
+                g2.setStroke(new BasicStroke((float) (2 + 8 * fade), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.setColor(alpha(color, (int) (230 * fade)));
+                g2.drawOval(cx - r, cy - r, 2 * r, 2 * r);
+
+                for (int k = 0; k < 8; k++) {
+                    double a = k * Math.PI / 4 + 0.3;
+                    double r1 = r * 0.55, r2 = r + 12;
+                    g2.drawLine((int) (cx + Math.cos(a) * r1), (int) (cy + Math.sin(a) * r1),
+                            (int) (cx + Math.cos(a) * r2), (int) (cy + Math.sin(a) * r2));
+                }
+            }
+            // healing: soft green glow + fluttering sparkles that float up and fade
+            if (healT >= 0 && healAt != null) {
+                double pulse = Math.sin(Math.PI * Math.min(1, healT));
+                Color glow = new Color(120, 240, 130);
+                float rad = (float) healRadius;
+                g2.setPaint(new RadialGradientPaint(new Point2D.Double(healAt.x, healAt.y), rad,
+                        new float[]{0f, 1f}, new Color[]{alpha(glow, (int) (95 * pulse)), alpha(glow, 0)}));
+                g2.fillOval((int) (healAt.x - rad), (int) (healAt.y - rad), (int) (2 * rad), (int) (2 * rad));
+
+                for (Spark sp : sparks) {
+                    double p = (healT - sp.delay) / sp.life;
+                    if (p < 0 || p > 1) continue;
+                    double fade = Math.sin(Math.PI * p);
+                    double x = sp.x0 + Math.sin(p * 2 * Math.PI * sp.freq + sp.phase) * sp.amp;
+                    double y = sp.y0 - sp.rise * p;
+                    double sz = sp.size * (0.6 + 0.4 * fade);
+                    double w = sz * 0.28;
+                    int[] xs = {(int) x, (int) (x + w), (int) (x + sz), (int) (x + w), (int) x, (int) (x - w), (int) (x - sz), (int) (x - w)};
+                    int[] ys = {(int) (y - sz), (int) (y - w), (int) y, (int) (y + w), (int) (y + sz), (int) (y + w), (int) y, (int) (y - w)};
+                    g2.setColor(alpha(sp.color, (int) (235 * fade)));
+                    g2.fillPolygon(xs, ys, 8);                      // 4-point sparkle
+                    g2.setColor(alpha(Color.WHITE, (int) (200 * fade)));
+                    int core = (int) Math.max(2, sz * 0.35);
+                    g2.fillOval((int) x - core / 2, (int) y - core / 2, core, core);
+                }
+            }
+            g2.dispose();
+        }
+    }
+
+    // one healing sparkle
+    private static class Spark {
+        double x0, y0, rise, amp, freq, phase, delay, life, size;
+        Color color;
     }
 
     // Draws the text (name, "HP: x/y", level) on top of the banners that are part of the background
