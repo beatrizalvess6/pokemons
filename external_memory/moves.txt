@@ -1,15 +1,15 @@
-Flame Charge;Damage;Fire;50;20
-Flame Wheel;Damage;Fire;60;25
-Surging Strikes;Damage;Water;35;10
-Aqua Jet;Damage;Water;45;20
-Bonemerang;Damage;Ground;50;10
-Sand Tomb;Damage;Ground;35;15
-Snap Trap;Damage;Grass;35;15
-Branch Poke;Damage;Grass;40;20
-Rollout;Damage;Rock;30;20
-Salt cure;Damage;Rock;40;15
-Recover;Healing;None;15;10
-Refresh;Healing;None;20;15
-Poison;Status;None;0;15
-Weaken;Status;None;0;20
-Paralysis;Status;None;0;10
+Flame Charge;Damage;Fire;50;2
+Flame Wheel;Damage;Fire;60;3
+Surging Strikes;Damage;Water;35;1
+Aqua Jet;Damage;Water;45;2
+Bonemerang;Damage;Ground;50;1
+Sand Tomb;Damage;Ground;35;2
+Snap Trap;Damage;Grass;35;2
+Branch Poke;Damage;Grass;40;2
+Rollout;Damage;Rock;30;2
+Salt cure;Damage;Rock;40;2
+Recover;Healing;None;15;1
+Refresh;Healing;None;20;2
+Poison;Status;None;0;2
+Weaken;Status;None;0;2
+Paralysis;Status;None;0;1
