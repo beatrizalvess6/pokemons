@@ -6,10 +6,12 @@ import menu.StartScreen;
 import pokemon.Pokemon;
 
 public class Random extends SingleBattle{
+    // extension of single battle where the pokemons are randomly chosen to fight
     public Random(){
         super();
     }
 
+    @Override
     public void pickPokemon(StartScreen screen){
         Pokemon[] allPoks = Storage.loadAllPokemons();
 

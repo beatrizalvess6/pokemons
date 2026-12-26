@@ -75,6 +75,7 @@ public class Storage {
     }
 
     public static void initFromFile() {
+        // initialize game data
         readMoves();
         readShop();
         readPokemons();
@@ -82,6 +83,7 @@ public class Storage {
     }
 
     public static void readMoves() {
+        // loads the moves from the txt file
         ArrayList<String> lines = readLines(MOVES_FILE);
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i).trim();
@@ -96,6 +98,7 @@ public class Storage {
     }
 
     public static void readPokemons() {
+        // loads the pokemons from the txt file
         ArrayList<String> lines = readLines(POKEMONS_FILE);
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i).trim();
@@ -110,6 +113,7 @@ public class Storage {
     }
 
     public static int readBalance() {
+        // reads balance from the txt file and stores it
         ArrayList<String> lines = readLines(BALANCE_FILE);
         if (!lines.isEmpty()) {
             String raw = lines.get(0).trim();
@@ -125,6 +129,7 @@ public class Storage {
     }
 
     private static void readShop() {
+        // reads the moves in the shop from the txt file
         shopMoves.clear();
         shopPrices.clear();
         shopLines.clear();
@@ -154,10 +159,9 @@ public class Storage {
         }
     }
 
-    // =========================================================
-    // Helper methods for reading & placing into arrays
-    // =========================================================
+    // helper methods for reading and placing into arrays
     private static void addOrUpdateMoveSlot(Move move) {
+        // stores a move in moveCatalog, its name in moveNames, increments numbMoves
         String name = getMoveName(move);
         if (name == null || name.isBlank()) {
             return;
@@ -165,19 +169,20 @@ public class Storage {
         String cleanName = name.trim();
         int existingIndex = findMoveIndex(cleanName);
 
-        if (existingIndex >= 0) {
+        if (existingIndex >= 0) { // if the move already exists in the txt
             moveNames[existingIndex] = cleanName;
             moveCatalog[existingIndex] = move;
-        } else if (numbMoves < MAX_MOVES) {
+        } else if (numbMoves < MAX_MOVES) { // if it's a new move
             moveNames[numbMoves] = cleanName;
             moveCatalog[numbMoves] = move;
             numbMoves++;
-        } else {
+        } else { // if there are already the max number of moves
             System.out.println("Maximum moves reached (" + MAX_MOVES + ")");
         }
     }
 
     private static void addOrUpdatePokemonSlot(Pokemon pokemon) {
+        // stores a pokemon in pokemnos, its name in pokemonNames, increments numbPokemons
         String name = getPokemonName(pokemon);
         if (name == null || name.isBlank()) {
             return;
@@ -185,28 +190,30 @@ public class Storage {
         String cleanName = name.trim();
         int existingIndex = findPokemonIndex(cleanName);
 
-        if (existingIndex >= 0) {
+        if (existingIndex >= 0) { // if this pokemon already exists
             pokemonNames[existingIndex] = cleanName;
             pokemons[existingIndex] = pokemon;
-        } else if (numbPokemons < MAX_POKEMONS) {
+        } else if (numbPokemons < MAX_POKEMONS) { // if it's a new pokemon
             pokemonNames[numbPokemons] = cleanName;
             pokemons[numbPokemons] = pokemon;
             numbPokemons++;
-        } else {
+        } else { // there's already the maximum amount of pokemons
             System.out.println("Maximum pokemons reached (" + MAX_POKEMONS + ")");
         }
     }
 
     public static int findMoveIndex(String name) {
+        // find a move's index in moveCatalog from its name in moveNames
         for (int i = 0; i < numbMoves; i++) {
             if (moveNames[i] != null && moveNames[i].equalsIgnoreCase(name)) {
                 return i;
             }
         }
-        return -1;
+        return -1; // doesnt exist
     }
 
     public static int findPokemonIndex(String name) {
+        // find a pokemon's index in pokemons from its name in pokemonNames
         for (int i = 0; i < numbPokemons; i++) {
             if (pokemonNames[i] != null && pokemonNames[i].equalsIgnoreCase(name)) {
                 return i;
@@ -229,6 +236,7 @@ public class Storage {
 
     // name;kind;type;power or effect;maxPP
     private static Move parseMoveLine(String line) {
+        // helper for reading move txt files
         String[] parts = line.split(";", -1);
         if (parts.length != 5) {
             System.out.println("Skipping malformed move line: " + line);
@@ -254,7 +262,6 @@ public class Storage {
                 case "healing":
                     return new HealingMove(name, maxPP, power);
                 case "status":
-
                     // use name twice since name is the status effect
                     return new StatusMove(name, maxPP, name);
                 default:
@@ -270,6 +277,7 @@ public class Storage {
 
     // name;level;xp;hp,atk,def,spd;growth hp,atk,def,spd;moves;type
     private static Pokemon parsePokemonLine(String line) {
+        // helper method for reading the pokemon txt file
         String[] parts = line.split(";", -1);
         if (parts.length != 7) {
             System.out.println("Skipping malformed pokemon line: " + line);
@@ -313,6 +321,7 @@ public class Storage {
     }
 
     private static int[] parseInts(String text) {
+        // parse multiple ints (4 bases, 4 growths, 4-6 moves)
         String[] pieces = text.split(",");
         int[] numbers = new int[pieces.length];
         for (int i = 0; i < pieces.length; i++) {
@@ -356,6 +365,7 @@ public class Storage {
     }
 
     private static boolean canLearn(String pokemonType, String moveType) {
+        // returns true if this pokemon type can learn this move type
         if (moveType.equalsIgnoreCase("None")) {
             return true;
         }
@@ -371,6 +381,8 @@ public class Storage {
     }
 
     public static boolean savePokemon(Pokemon p) {
+        // updates existing pokemons
+        // returns true if the save was successful
         ArrayList<String> lines = readLines(POKEMONS_FILE);
         for (int i = 0; i < lines.size(); i++) {
             String[] parts = lines.get(i).split(";", -1);
@@ -387,33 +399,34 @@ public class Storage {
             System.out.println("Could not save " + p.getName() + ": " + e.getMessage());
             return false;
         }
-        addOrUpdatePokemonSlot(p.copy());   // keeps the loaded list up to date
+        addOrUpdatePokemonSlot(p.copy()); // keeps the loaded list up to date
         return true;
     }
 
     public static String buyMove(int row, Pokemon p) {
+        // adds a move to a pokemon, decreases balance
         Move move = shopMoves.get(row);
         int price = shopPrices.get(row);
         int index = findMoveIndex(move.getName());
 
-        if (bankBalance < price) return "Not enough PokeCoins!";
-        if (p.getMovesIdx().length >= 6) return p.getName() + " already has the max number of moves.";
+        if (bankBalance < price) return "Not enough PokeCoins!"; // user needs to have enough money
+        if (p.getMovesIdx().length >= 6) return p.getName() + " already has the max number of moves."; // poks can have up to 6 moves
         for (int known : p.getMovesIdx()) {
-            if (known == index) return p.getName() + " already knows this move.";
+            if (known == index) return p.getName() + " already knows this move."; // move is already in the pok's moves list
         }
-        if (!canLearn(p.getType(), shopLines.get(row).split(";")[2])) {
+        if (!canLearn(p.getType(), shopLines.get(row).split(";")[2])) { // types conflict
             return p.getName() + " can't learn this type of move.";
         }
-        if (index < 0 && numbMoves >= MAX_MOVES) return "The move list is full.";
+        if (index < 0 && numbMoves >= MAX_MOVES) return "The move list is full."; // hit max amount of moves in moveCatalog
 
         try {
-            if (index < 0) {
+            if (index < 0) { // adding a new move to moveCatalog and moveNames
                 Files.writeString(Path.of(MOVES_FILE),
                         System.lineSeparator() + shopLines.get(row), StandardOpenOption.APPEND);
                 addOrUpdateMoveSlot(move.copy());
                 index = findMoveIndex(move.getName());
             }
-            p.addMove(index);
+            p.addMove(index); // add the move to the pokemon's move list
             if (!savePokemon(p) || !updateBalance(-price)) {
                 return "Could not save the purchase.";
             }
@@ -423,19 +436,8 @@ public class Storage {
         return null;
     }
 
-    public static void main(String[] args) {
-        Storage.initFromFile();
-
-        // temporary test
-        System.out.println(String.join(", ", Storage.getAvailableMoves()));
-        System.out.println(Storage.getPokemon(0).getName());
-
-        // ... the rest of your main
-    }
-
     public static boolean updateBalance(int i) {
-
-        // increase bank money and writes the new value in the balance file
+        // increase bank money and write the new value in the balance file
         int newBalance = bankBalance + i;
         try {
             Files.writeString(Path.of(BALANCE_FILE), String.valueOf(newBalance));
@@ -517,7 +519,7 @@ public class Storage {
             String[] parts = line.split(";", -1);
             return parts.length == 7 && parts[0].trim().equalsIgnoreCase(cleanName);
         });
-        if (!removed) {
+        if (!removed) { // failed to remove
             return false;
         }
 
@@ -546,13 +548,10 @@ public class Storage {
         } catch (IOException e) {
             System.out.println("Could not delete sprites for " + cleanName + ": " + e.getMessage());
         }
-
         return true;
     }
 
     public static String getTypeIcon(String type){
         return BATTLE_SCREEN_DIR  + "/" + type.toLowerCase() + ".png";
     }
-
 }
-

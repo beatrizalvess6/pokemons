@@ -19,6 +19,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 public class BattleScreen {
+    // battle screen images
     private static final String BACKGROUND = Storage.getBackgroundFile();
     private static final String POISON = Storage.getPoisonIcon();
     private static final String WEAKEN = Storage.getWeakenIcon();
@@ -35,7 +36,7 @@ public class BattleScreen {
     private static final int HEAL_MS = 1200;
 
     // The name banners are already painted in the background. These numbers say where they are,
-    // so the text can be drawn on top. Use the block that matches your background image
+    // so the text can be drawn on top.
     private static final Rectangle USER_BANNER = new Rectangle(100, 55, 355, 90);
     private static final int USER_TEXT_X = 180, USER_LEVEL_X = 110;
     private static final Rectangle ENEMY_BANNER = new Rectangle(850, 55, 405, 90);
@@ -58,16 +59,16 @@ public class BattleScreen {
     private final JPanel movePanel = new JPanel(new GridLayout(0, 3, 8, 8));
     private final JPanel fallbackPanel = new JPanel(new BorderLayout());
 
-    private final Map<String, ImageIcon> typeIcons = new HashMap<>();   // loaded once per type
+    private final Map<String, ImageIcon> typeIcons = new HashMap<>(); // loaded once per type
 
     private volatile boolean waitingForUser = false;
     private volatile CompletableFuture<Move> pendingMove;
-    private volatile boolean closed = false;     // true once the window is gone
+    private volatile boolean closed = false; // true once the window is gone
     private final Runnable onClose;
 
     public BattleScreen(SingleBattle battle, Runnable onClose) {
         this.battle = battle;
-        this.onClose = onClose;
+        this.onClose = onClose; // what happens after the window is closed
         if (SwingUtilities.isEventDispatchThread()) {
             buildWindow();
         } else {
@@ -119,14 +120,17 @@ public class BattleScreen {
         messageLabel.setVisible(false);
         root.add(messageLabel);
 
+        // move grid
         movePanel.setOpaque(false);
         movePanel.setBounds(220, 604, 840, 100);
         root.add(movePanel);
 
+        // fallback is outside of the grid if the pokemon already has 6 moves
         fallbackPanel.setOpaque(false);
         fallbackPanel.setBounds(20, 604, 190, 46);   // same top and row height as the first row of the grid
         root.add(fallbackPanel);
 
+        // info icon at the bottom
         JButton info = new JButton(new ImageIcon(new ImageIcon(INFO).getImage()
                 .getScaledInstance(40, 40, Image.SCALE_SMOOTH)));
         info.setBorderPainted(false);
@@ -148,13 +152,13 @@ public class BattleScreen {
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.addWindowListener(new java.awt.event.WindowAdapter() {
-            // runs for the X button AND for frame.dispose() at the end of the battle
+            // runs for the X button and for frame.dispose() at the end of the battle
             @Override
             public void windowClosed(java.awt.event.WindowEvent e) {
                 closed = true;
                 CompletableFuture<Move> f = pendingMove;
-                if (f != null) f.cancel(true);        // frees the battle thread
-                if (onClose != null) onClose.run();   // shows the menu again and refreshes the balance
+                if (f != null) f.cancel(true); // frees the battle thread
+                if (onClose != null) onClose.run(); // shows the menu again and refreshes the balance
             }
         });
         frame.setVisible(true);
@@ -167,23 +171,27 @@ public class BattleScreen {
             SwingUtilities.invokeLater(this::refresh);
             return;
         }
-        if (closed) return;
+        if (closed) return; // window was closed
         Pokemon user = battle.getUserPok();
         Pokemon enemy = battle.getEnemyPok();
         roundLabel.setText("Round " + Math.max(1, battle.getRound()));
+
         userBox.update(user);
         enemyBox.update(enemy);
         showStatus(userStatus, user, false);
         showStatus(enemyStatus, enemy, true);
+
         showMessage(battle.getLast_message());
         showMoveButtons(user);
     }
 
     private void showStatus(JPanel panel, Pokemon p, boolean typeOnRight) {
+        // if the pokemon has a status effect active it appears under the name box
         panel.removeAll();
         JLabel typeBadge = typeBadge(p.getType());
         if (!typeOnRight && typeBadge != null) panel.add(typeBadge);
 
+        // status icons
         if (p.getPoisonRounds() > 0) panel.add(new StatusBadge(POISON, p.getPoisonRounds()));
         if (p.getParalysisRounds() > 0) panel.add(new StatusBadge(PARALYSIS, p.getParalysisRounds()));
         if (p.getWeakenRounds() > 0) panel.add(new StatusBadge(WEAKEN, p.getWeakenRounds()));
@@ -194,8 +202,9 @@ public class BattleScreen {
     }
 
     private void showMessage(String msg) {
+        // shows the last message
         if (msg == null || msg.isEmpty()) {
-            messageLabel.setVisible(false);       // when the battle starts there is no message
+            messageLabel.setVisible(false); // when the battle starts there is no message
             return;
         }
         messageLabel.setText("<html><div style='text-align:center'>" + msg.replace("\n", "<br>") + "</div></html>");
@@ -203,6 +212,7 @@ public class BattleScreen {
     }
 
     private void showMoveButtons(Pokemon user) {
+        // shows the user pokemon's moves
         movePanel.removeAll();
         fallbackPanel.removeAll();
         boolean fallbackOnLeft = user.getMoves().length >= 6;   // 6 moves fill the 2x3 grid
@@ -228,7 +238,7 @@ public class BattleScreen {
         ImageIcon icon = typeIcon(type);
         if (icon == null) return null;
         JLabel label = new JLabel(icon, SwingConstants.CENTER);
-        label.setPreferredSize(new Dimension(44, 44));                 // same size as the status badges
+        label.setPreferredSize(new Dimension(44, 44)); // same size as the status badges
         String t = type.trim();
         label.setToolTipText(t.substring(0, 1).toUpperCase() + t.substring(1).toLowerCase());
         return label;
@@ -248,6 +258,7 @@ public class BattleScreen {
     }
 
     private JButton moveButton(Move m, boolean enabled, boolean showPP) {
+        // each move button has its name and its PP
         String text = "<html><center>" + m.getName() + (showPP ? "<br>PP: " + m.getCurrentPP() : "") + "</center></html>";
         ImageIcon icon = showPP ? typeIcon(m.getType()) : null;
 
@@ -272,24 +283,23 @@ public class BattleScreen {
         return b;
     }
 
-
-    /**
-     * user input called from the Battle thread. Enables the move buttons and waits until the user clicks one.
-     * The Swing thread keeps running, so the window stays responsive.
-     */
     public Move askMove() {
-        if (closed) throw new CancellationException();   // window is gone, stop the battle thread
+        // user input called from battle, waits for user to click a button,
+        // swing thread keeps running so window stays responsive
+        if (closed) throw new CancellationException(); // window is gone, stop the battle thread
         CompletableFuture<Move> f = new CompletableFuture<>();
         pendingMove = f;
         waitingForUser = true;
         refresh();
-        return f.join();      // throws CancellationException if the window is closed while waiting
+        return f.join(); // throws CancellationException if the window is closed while waiting
     }
 
     private void chooseMove(Move m) {
+        // user chooses the move, then screen refreshes
+        // returns the chosen move
         CompletableFuture<Move> f = pendingMove;
         if (f == null || !waitingForUser) return;
-        waitingForUser = false;      // buttons become gray while the move is applied
+        waitingForUser = false; // buttons become gray while the move is applied
         refresh();
         f.complete(m);
     }
@@ -317,15 +327,17 @@ public class BattleScreen {
     }
 
     private void startEffect(boolean fromUser, String type, CountDownLatch done) {
+        // begins the attack effect
         if (closed) {
             done.countDown();
             return;
         }
+        // define who is the attacker and who is the target
         SpritePanel attacker = fromUser ? userSprite : enemySprite;
         SpritePanel target = fromUser ? enemySprite : userSprite;
         Point2D.Double from = spriteCenter(attacker);
         Point2D.Double to = spriteCenter(target);
-        Point base = target.getLocation();               // to put the target back after the shake
+        Point base = target.getLocation(); // to put the target back after the shake
         long start = System.nanoTime();
         effectLayer.begin(effectColor(type), typeIcon(type));
 
@@ -343,12 +355,12 @@ public class BattleScreen {
                 double f = elapsed / (double) FLIGHT_MS;
                 double t = f * f; // speeds up like a thrown object
                 double x = from.x + (to.x - from.x) * t;
-                double y = from.y + (to.y - from.y) * t - 70 * Math.sin(Math.PI * f);   // small arc
+                double y = from.y + (to.y - from.y) * t - 70 * Math.sin(Math.PI * f); // small arch
                 effectLayer.fly(x, y);
             } else {
                 double t = (elapsed - FLIGHT_MS) / (double) IMPACT_MS;
                 effectLayer.impact(to.x, to.y, t);
-                int dx = (int) Math.round(Math.sin(t * 40) * 10 * (1 - t));  // shake that fades out
+                int dx = (int) Math.round(Math.sin(t * 40) * 10 * (1 - t)); // shake that fades out
                 target.setLocation(base.x + dx, base.y);
             }
         });
@@ -361,33 +373,34 @@ public class BattleScreen {
         CountDownLatch done = new CountDownLatch(1);
         SwingUtilities.invokeLater(() -> startHealEffect(forUser, done));
         try {
-            done.await(3, TimeUnit.SECONDS);       // safety timeout
+            done.await(3, TimeUnit.SECONDS); // safety timeout
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
     }
 
     private void startHealEffect(boolean forUser, CountDownLatch done) {
+        // begins the heal effect
         if (closed) {
             done.countDown();
             return;
         }
         SpritePanel panel = forUser ? userSprite : enemySprite;
         Point2D.Double c = spriteCenter(panel);
-        double r = Math.min(panel.getWidth(), panel.getHeight()) * 0.35;   // size of the area around the pokemon
+        double r = Math.min(panel.getWidth(), panel.getHeight()) * 0.35; // size of the area around the pokemon
 
         Color[] greens = {new Color(110, 235, 120), new Color(170, 255, 160), new Color(60, 200, 90), new Color(220, 255, 210)};
         java.util.Random rnd = new java.util.Random();
         ArrayList<Spark> sparks = new ArrayList<>();
         for (int i = 0; i < 26; i++) {
             Spark sp = new Spark();
-            sp.x0 = c.x + (rnd.nextDouble() * 2 - 1) * r;                  // start around the body
+            sp.x0 = c.x + (rnd.nextDouble() * 2 - 1) * r; // start around the body
             sp.y0 = c.y + (rnd.nextDouble() * 2 - 1) * r * 0.6 + r * 0.3;
-            sp.rise = 70 + rnd.nextDouble() * 80;                          // how far it floats up
-            sp.amp = 8 + rnd.nextDouble() * 14;                            // side to side flutter
+            sp.rise = 70 + rnd.nextDouble() * 80; // how far it floats up
+            sp.amp = 8 + rnd.nextDouble() * 14; // side to side flutter
             sp.freq = 1.2 + rnd.nextDouble() * 1.3;
             sp.phase = rnd.nextDouble() * 2 * Math.PI;
-            sp.delay = rnd.nextDouble() * 0.45;                            // sparks appear one after another
+            sp.delay = rnd.nextDouble() * 0.45; // sparks appear one after another
             sp.life = 0.35 + rnd.nextDouble() * 0.2;
             sp.size = 5 + rnd.nextDouble() * 6;
             sp.color = greens[rnd.nextInt(greens.length)];
@@ -506,7 +519,7 @@ public class BattleScreen {
 
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g2.drawImage(sprite, x, y, w, h, this);             // 'this' as observer keeps the gif animating
+            g2.drawImage(sprite, x, y, w, h, this); // 'this' as observer keeps the gif animating
             g2.dispose();
         }
     }
@@ -514,9 +527,9 @@ public class BattleScreen {
     // Transparent layer on top of the whole window where the attack effect is drawn
     private static class EffectLayer extends JComponent {
         private final ArrayList<Point2D.Double> trail = new ArrayList<>();
-        private Point2D.Double head;          // projectile position while it flies
-        private Point2D.Double impactAt;      // where it hit
-        private double impactT = -1;          // 0 to 1 progress of the impact, -1 = no impact yet
+        private Point2D.Double head; // projectile position while it flies
+        private Point2D.Double impactAt; // where it hit
+        private double impactT = -1; // 0 to 1 progress of the impact, -1 = no impact yet
         private Color color = Color.WHITE;
         private ImageIcon icon;
 
@@ -524,7 +537,7 @@ public class BattleScreen {
         private final ArrayList<Spark> sparks = new ArrayList<>();
         private Point2D.Double healAt;
         private double healRadius;
-        private double healT = -1;            // 0 to 1 progress of the healing effect, -1 = not healing
+        private double healT = -1; // 0 to 1 progress of the healing effect, -1 = not healing
 
         EffectLayer() {
             setOpaque(false);
@@ -533,7 +546,7 @@ public class BattleScreen {
 
         @Override
         public boolean contains(int x, int y) {
-            return false;                     // never blocks clicks on the buttons below
+            return false; // never blocks clicks on the buttons below
         }
 
         void begin(Color c, ImageIcon i) {
@@ -606,7 +619,7 @@ public class BattleScreen {
                 g2.fillOval((int) (p.x - r), (int) (p.y - r), 2 * r, 2 * r);
             }
 
-            // the projectile: glow + type icon (or a coloured orb if the type has no icon)
+            // the projectile: glow + type icon (or just a yellow orb if the type has no icon)
             if (head != null) {
                 int x = (int) head.x, y = (int) head.y;
                 g2.setColor(alpha(color, 90));

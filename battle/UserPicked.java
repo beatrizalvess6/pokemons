@@ -9,7 +9,7 @@ import javax.swing.*;
 import java.awt.*;
 
 public class UserPicked extends SingleBattle{
-
+    // extends singlebattle, pokemons that will fight are picked by the user
     public UserPicked() {
         super();
     }
@@ -25,13 +25,13 @@ public class UserPicked extends SingleBattle{
 
     private void pickEnemy(StartScreen screen, Pokemon userPok) {
         openPicker(screen, "Choose the enemy pokemon", e -> {
-            if (e.getName().equals(userPok.getName())) {
+            if (e.getName().equals(userPok.getName())) { // cant make a pokemon fight itself
                 JOptionPane.showMessageDialog(
                         null,
                         "You already chose " + e.getName() + ". Pick a different pokemon for the enemy.",
                         "Same pokemon",
                         JOptionPane.WARNING_MESSAGE);
-                pickEnemy(screen, userPok);                       // open the picker again
+                pickEnemy(screen, userPok); // open the picker again
             } else {
                 super.setEnemyPok(e);
             }
@@ -41,6 +41,7 @@ public class UserPicked extends SingleBattle{
     // generic picker helper
     private void openPicker(StartScreen screen, String title,
                             java.util.function.Consumer<Pokemon> onSelect) {
+        // use display pokemons to show the options for the user to pick
         JDialog picker = new JDialog(screen.getFrame(), title, true);
         picker.setSize(720, 640);
         picker.setLocationRelativeTo(screen.getFrame());

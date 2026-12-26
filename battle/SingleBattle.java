@@ -5,6 +5,7 @@ import moves.*;
 import pokemon.Pokemon;
 
 public abstract class SingleBattle extends Battle{
+    // extension of battle, 1v1
     private String last_message; // message that should be shown on the battle screen
     private Move lastEnemyMove;
     private Pokemon userPok; // pokemon the user will play as
@@ -29,7 +30,7 @@ public abstract class SingleBattle extends Battle{
     }
 
     public void startBattle(StartScreen start){
-        pickPokemon(start);
+        pickPokemon(start); // pokemons that will fight are chosen
         if (userPok==null||enemyPok==null) return; // user closed the pokemon picker without choosing
         this.last_message = "";
         clearPokemon(this.userPok);
@@ -40,15 +41,19 @@ public abstract class SingleBattle extends Battle{
     }
 
     public void clearPokemon(Pokemon pok){
-        pok.resetHP();
-        pok.loadMoves();
+        // make sure the pokemon is ready for a new battle
+        pok.resetHP(); // full HP
+        pok.loadMoves(); // moves have full PPs
+        // set status rounds all to 0
         pok.setPoisonRounds(0);
         pok.setParalysisRounds(0);
         pok.setWeakenRounds(0);
     }
 
     public void battleRounds(){
+        // this method calls a whole battle, increases round battle every 2 turns, at the end shows the results
         screen.pause(1000);
+        // faster pokemon starts
         if(userPok.getSpd()>enemyPok.getSpd()){
             fastPok=userPok;
             slowPok=enemyPok;
@@ -69,14 +74,15 @@ public abstract class SingleBattle extends Battle{
     }
 
     public void playTurn(Pokemon player){
+        // a single turn, either of the user pokemon or the enemy pokemon
         this.last_message="";
         Pokemon target = enemyPok;
         if(player==enemyPok){
             target = userPok;
         }
-        Move used = null;
+        Move used = null; // last move used
         if (!StatusEffect.isParalysed(player)) {
-            if(player==userPok){
+            if(player==userPok){ // user picks move
                 Move m = screen.askMove();
                 used = m;
                 if (m.getName().equals("Fallback"))
@@ -86,37 +92,38 @@ public abstract class SingleBattle extends Battle{
                     last_message=player.applyMove(move, target);
                 }
             }
-            else {
+            else { // enemy picks move
                 last_message = enemyMove(player);
                 used = lastEnemyMove;
             }
         }
-        else{
+        else{ // pokemon is paralyzed
             last_message = player.getName() + " is paralysed. Turn skipped.";
         }
-        // animation
+        // move animation
         used.showEffect(screen, player == userPok);
 
         // refresh battle screen
         screen.refresh();
         screen.pause(2000); // 2 seconds
         if(isOver()) return;
-        if(player.getPoisonRounds()>0) {
+        if(player.getPoisonRounds()>0) { // apply poison effect
             last_message = StatusEffect.applyPoisonDamage(player);
         }
-        player.decrementRounds();
+        player.decrementRounds(); // all statuses get 1 less round left
         screen.refresh();
         screen.pause(2500);
     }
 
     public boolean isOver(){
+        // check if the battle is over
         if(!super.isFinish()){
-            if(enemyPok.getHP()<=0){
+            if(enemyPok.getHP()<=0){ // enemy is dead
                 // victory
                 super.toggleFinish(); // battle is over
                 super.toggleWin(); // user pokemon won
             }
-            else if(userPok.getHP()<=0){
+            else if(userPok.getHP()<=0){ // user pokemon is dead
                 // loss
                 super.toggleFinish(); // battle is over
                 // win stays false
@@ -126,7 +133,7 @@ public abstract class SingleBattle extends Battle{
     }
 
     public Pokemon getWinner(){
-        // only makes sense if battle is over
+        // only makes sense if battle is over, return the winner
         if(super.isWin()){ // user is the winner
             return userPok;
         }
@@ -134,6 +141,7 @@ public abstract class SingleBattle extends Battle{
     }
 
     public String endBattle(){
+        // shows results
         if(!super.isWin()){
             return String.format("%s\n" + "The winner is %s.", getLast_message(), getWinner().getName());
         }
@@ -165,7 +173,7 @@ public abstract class SingleBattle extends Battle{
         int rand;
         do{
             rand = (int) (Math.random() * player.getMovesIdx().length);
-        }while(player.getMoveObject(rand).getCurrentPP()==0);
+        }while(player.getMoveObject(rand).getCurrentPP()==0); // cant pick a move with 0 PP
 
         lastEnemyMove = player.getMoveObject(rand);
         last_message=player.applyMove(rand, userPok);
