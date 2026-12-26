@@ -1,5 +1,6 @@
 package moves;
 
+import battle.BattleScreen;
 import pokemon.Pokemon;
 
 public abstract class Move {
@@ -40,5 +41,6 @@ public abstract class Move {
     // returns a String, the message (??)
     public abstract String apply(Pokemon user, Pokemon target);
 
-
+    public void showEffect(BattleScreen screen, boolean fromUser) {
+    }
 }

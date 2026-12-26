@@ -1,5 +1,6 @@
 package moves;
 
+import battle.BattleScreen;
 import pokemon.Pokemon;
 
 public class HealingMove extends Move{
@@ -42,4 +43,8 @@ public class HealingMove extends Move{
         return new HealingMove(this.name, this.currentPP, this.healingPower);
     }
 
+    @Override
+    public void showEffect(BattleScreen screen, boolean fromUser){
+        screen.playHealingEffect(fromUser);
+    }
 }

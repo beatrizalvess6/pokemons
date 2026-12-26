@@ -1,5 +1,6 @@
 package moves;
 
+import battle.BattleScreen;
 import pokemon.Pokemon;
 
 import static moves.MultiplierTable.getMultiplier;
@@ -68,5 +69,8 @@ public class DamageMove extends Move{
         return new DamageMove(this.name, this.currentPP, this.type, this.power);
     }
 
-
+    @Override
+    public void showEffect(BattleScreen screen, boolean fromUser){
+        screen.playAttackEffect(fromUser, getType());
+    }
 }

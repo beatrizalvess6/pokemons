@@ -95,12 +95,8 @@ public abstract class SingleBattle extends Battle{
             last_message = player.getName() + " is paralysed. Turn skipped.";
         }
         // animation
-        if (used instanceof DamageMove || used instanceof Fallback || used instanceof StatusMove) {
-            screen.playAttackEffect(player == userPok, used.getType());
-        }
-        if(used instanceof HealingMove){
-            screen.playHealingEffect(player == userPok);
-        }
+        used.showEffect(screen, player == userPok);
+
         // refresh battle screen
         screen.refresh();
         screen.pause(2000); // 2 seconds

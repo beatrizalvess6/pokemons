@@ -1,5 +1,6 @@
 package moves;
 
+import battle.BattleScreen;
 import pokemon.Pokemon;
 
 public class StatusMove extends Move{
@@ -44,5 +45,10 @@ public class StatusMove extends Move{
     @Override
     public Move copy() {
         return new StatusMove(this.name, this.currentPP, this.statusEffect);
+    }
+
+    @Override
+    public void showEffect(BattleScreen screen, boolean fromUser){
+        screen.playAttackEffect(fromUser, getType());
     }
 }

@@ -1,5 +1,6 @@
 package moves;
 
+import battle.BattleScreen;
 import pokemon.Pokemon;
 
 public class Fallback extends Move{
@@ -19,7 +20,7 @@ public class Fallback extends Move{
         // damage = max(1, round(power x  (atk / def) x multiplier x (level +4)/25)
 
         double atk = user.getAtk();
-        double def = user.getDef();
+        double def = target.getDef();
         double level = user.getLevel();
 
         if (user.getWeakenRounds() >0){
@@ -47,5 +48,10 @@ public class Fallback extends Move{
 
         return user.getName() + " used Fallback, applying " +
         damage + " damage on " + target.getName() + ".";
+    }
+
+    @Override
+    public void showEffect(BattleScreen screen, boolean fromUser){
+        screen.playAttackEffect(fromUser, getType());
     }
 }
