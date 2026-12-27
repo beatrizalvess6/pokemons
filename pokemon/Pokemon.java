@@ -143,7 +143,7 @@ public class Pokemon {
 
     public void resetHP() {
         // to use at  the start of each battle, so HP starts at max
-        HP = getMaxHP();
+        this.HP = getMaxHP();
     }
 
     public void levelUp() {
@@ -151,17 +151,17 @@ public class Pokemon {
     }
 
     public void updateXP(int XP) {
-        if(this.level==20) return;
         this.XP = this.XP+XP;
         checkLevelUp();
         Storage.savePokemon(this);
     }
 
     public void checkLevelUp(){
-        if (this.XP>=100 && this.level<20){
+        while (this.XP >= 100 && this.level < 20) { // can level up multiple times
             levelUp();
-            updateXP(-100);
+            this.XP -= 100;
         }
+        if(this.level==20) this.XP=0; // if the level is maxed out, XP is set to 0
     }
 
     public boolean checkFallback() {
