@@ -188,6 +188,7 @@ public class Pokemon {
     public Move getFallback(){ return fallback;}
 
     public void loadMoves(){
+        // initialize the pokemon's moves
         for (int i=0; i<movesIdx.length; i++){
             moves[i] = Storage.getMove(movesIdx[i]);
         }
@@ -203,7 +204,7 @@ public class Pokemon {
                 return i;
             }
         }
-        return -1;
+        return -1; // pokemon doesnt have this move
     }
 
     public String applyMove(int position, Pokemon target){
