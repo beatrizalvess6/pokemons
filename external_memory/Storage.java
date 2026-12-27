@@ -351,7 +351,9 @@ public class Storage {
         Object[][] rows = new Object[shopLines.size()][];
         for (int i = 0; i < rows.length; i++) {
             String[] p = shopLines.get(i).split(";");   // name;kind;type;power;maxPP
-            rows[i] = new Object[]{p[0], p[2], p[3], p[4], shopPrices.get(i)};
+            if (p[1].equals("Damage")) rows[i] = new Object[]{p[0], p[2], p[3], p[4], shopPrices.get(i)};
+            // this is so the healing and status moves dont just appear with "None" in the type col
+            else rows[i] = new Object[]{p[0], p[1], p[3], p[4], shopPrices.get(i)};
         }
         return rows;
     }
