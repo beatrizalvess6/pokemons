@@ -262,7 +262,8 @@ public class Storage {
                 case "healing":
                     return new HealingMove(name, maxPP, power);
                 case "status":
-                    // use name twice since name is the status effect
+                    // use name twice since name is equal to the status effect
+                    // there is only one move per status effect
                     return new StatusMove(name, maxPP, name);
                 default:
                     System.out.println("Unknown move kind in line: " + line);
@@ -351,8 +352,9 @@ public class Storage {
         Object[][] rows = new Object[shopLines.size()][];
         for (int i = 0; i < rows.length; i++) {
             String[] p = shopLines.get(i).split(";");   // name;kind;type;power;maxPP
-            if (p[1].equals("Damage")) rows[i] = new Object[]{p[0], p[2], p[3], p[4], shopPrices.get(i)};
-            // this is so the healing and status moves dont just appear with "None" in the type col
+            if (p[1].trim().equalsIgnoreCase("Damage"))
+                rows[i] = new Object[]{p[0], p[2], p[3], p[4], shopPrices.get(i)};
+            // this is so the healing and status moves don't just appear with "None" in the type col
             else rows[i] = new Object[]{p[0], p[1], p[3], p[4], shopPrices.get(i)};
         }
         return rows;
