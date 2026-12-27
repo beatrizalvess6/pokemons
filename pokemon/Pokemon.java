@@ -89,13 +89,6 @@ public class Pokemon {
         return Spd + SpdGrowth*level;
     }
 
-    public String[] getStatus() {
-        // not used, i think
-        // but in case it is needed to check the active status effects later
-        // maybe so it appears the icons on the screen, of the ones that are active
-        return Status;
-    }
-
     public int getPoisonRounds() {
         return poisonRounds;
     }
