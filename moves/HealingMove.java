@@ -19,7 +19,7 @@ public class HealingMove extends Move{
     @Override
     public String apply(Pokemon user, Pokemon target){
 
-        if (hasPP()){
+        if (hasPP()){ // move needs PP higher than 0
             currentPP = currentPP-1;
 
         }  else{
@@ -29,7 +29,7 @@ public class HealingMove extends Move{
         int updatedHP = user.getHP() + healingPower;
 
 
-        if (updatedHP >= user.getMaxHP()){
+        if (updatedHP >= user.getMaxHP()){ // HP cant go above max hp
             user.setHP(user.getMaxHP());
             return user.getName() + " restored its HP to its maximum.";
         } else{
@@ -45,6 +45,7 @@ public class HealingMove extends Move{
 
     @Override
     public void showEffect(BattleScreen screen, boolean fromUser){
+        // animation of a healing move (green sparks)
         screen.playHealingEffect(fromUser);
     }
 }

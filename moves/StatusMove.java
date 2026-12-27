@@ -12,23 +12,21 @@ public class StatusMove extends Move{
     }
 
     public StatusMove(String name, int currentPP, String statusEffect){
-
         super(name, currentPP);
         this.statusEffect = statusEffect;
-    }
-    public String getStatusEffect() {
-        return statusEffect;
     }
 
     @Override
     public String apply(Pokemon user, Pokemon target){
-
         if (hasPP()){
             currentPP = currentPP-1;
-        } else {
+        } else { // move needs PP to be applied
             return user.getName() + " tried to use " + name + ", but has no PP left!";
         }
 
+        // we could have made subclasses for each statusMove, but
+        // we didn't think it was necessary
+        // especially since they are all handled differently
         if ("Weaken".equalsIgnoreCase(statusEffect)){
             StatusEffect.applyWeaken(target);
         } else if("Poison".equalsIgnoreCase(statusEffect)){
@@ -49,6 +47,7 @@ public class StatusMove extends Move{
 
     @Override
     public void showEffect(BattleScreen screen, boolean fromUser){
+        // animated as an attack move without type (yellow orb)
         screen.playAttackEffect(fromUser, getType());
     }
 }

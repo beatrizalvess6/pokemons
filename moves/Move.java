@@ -4,7 +4,6 @@ import battle.BattleScreen;
 import pokemon.Pokemon;
 
 public abstract class Move {
-
     String name;
     int currentPP;
     int maxPP;
@@ -18,6 +17,7 @@ public abstract class Move {
     }
 
     public boolean hasPP(){
+        // move cant be applied without PP
         if (currentPP >0){
             return true;
         } else{
@@ -38,9 +38,9 @@ public abstract class Move {
     public abstract Move copy();
 
     // abstract method apply, in each kind of Move the apply function will be different
-    // returns a String, the message (??)
+    // returns a String, the last message
     public abstract String apply(Pokemon user, Pokemon target);
 
-    public void showEffect(BattleScreen screen, boolean fromUser) {
-    }
+    // abstract method showEffect, each move has its own animation called in this method
+    public abstract void showEffect(BattleScreen screen, boolean fromUser);
 }

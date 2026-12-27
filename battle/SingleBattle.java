@@ -101,7 +101,7 @@ public abstract class SingleBattle extends Battle{
             last_message = player.getName() + " is paralysed. Turn skipped.";
         }
         // move animation
-        used.showEffect(screen, player == userPok);
+        if(used!=null) used.showEffect(screen, player == userPok);
 
         // refresh battle screen
         screen.refresh();

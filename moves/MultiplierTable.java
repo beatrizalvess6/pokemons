@@ -1,7 +1,5 @@
 package moves;
 
-import pokemon.Type;
-
 public class MultiplierTable {
 
 
