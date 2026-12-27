@@ -9,7 +9,6 @@ Branch Poke;Damage;Grass;40;2
 Rollout;Damage;Rock;30;2
 Salt cure;Damage;Rock;40;2
 Recover;Healing;None;15;1
-Refresh;Healing;None;20;2
 Poison;Status;None;0;2
 Weaken;Status;None;0;2
 Paralysis;Status;None;0;1

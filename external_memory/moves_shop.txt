@@ -4,3 +4,7 @@ Leaf Blade;Damage;Grass;90;1;450
 Earthquake;Damage;Ground;100;1;500
 Rock Slide;Damage;Rock;75;2;300
 Synthesis;Healing;None;40;1;400
+Refresh;Healing;None;20;2;200
+Poison;Status;None;0;2;300
+Weaken;Status;None;0;2;150
+Paralysis;Status;None;0;1;300
