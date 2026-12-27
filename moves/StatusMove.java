@@ -27,6 +27,8 @@ public class StatusMove extends Move{
         // we could have made subclasses for each statusMove, but
         // we didn't think it was necessary
         // especially since they are all handled differently
+        // and there is only one move per status effect
+        // that's why the status effect and the move have the same name
         if ("Weaken".equalsIgnoreCase(statusEffect)){
             StatusEffect.applyWeaken(target);
         } else if("Poison".equalsIgnoreCase(statusEffect)){

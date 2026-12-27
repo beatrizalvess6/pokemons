@@ -1,13 +1,11 @@
 package pokemon;
 
 import moves.DamageMove;
-import moves.Move;
 
 public abstract class Type {
 
     private final String name;
-    // every Pokemon type has different valid Moves
-    // each Pokemon type will have a different list here
+    // each Pokemon type will have a different list of the types of moves it can learn
     private final String[] validMoveTypes;
 
     protected Type(String name, String[] validMoveTypes) {
@@ -31,7 +29,6 @@ public abstract class Type {
     }
 
     public boolean canHave(DamageMove move) {
-
         for (String moveType : validMoveTypes) {
             if (moveType.equalsIgnoreCase(move.getType())) {
                 return true;

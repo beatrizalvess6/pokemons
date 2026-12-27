@@ -188,7 +188,7 @@ public class BattleScreen {
     private void showStatus(JPanel panel, Pokemon p, boolean typeOnRight) {
         // if the pokemon has a status effect active it appears under the name box
         panel.removeAll();
-        JLabel typeBadge = typeBadge(p.getType());
+        JLabel typeBadge = typeBadge(p.getTypeName());
         if (!typeOnRight && typeBadge != null) panel.add(typeBadge);
 
         // status icons

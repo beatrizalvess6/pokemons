@@ -3,7 +3,6 @@ package menu;
 // imports
 import external_memory.Storage;
 import pokemon.*;
-import moves.*;
 
 import javax.swing.*;
 import java.awt.*;
@@ -58,7 +57,7 @@ public class PokemonGallery {
         sprite.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
 
         String info = "<html><h2>" + p.getName() + "</h2>"
-                + "Type: " + p.getType() + "<br>"
+                + "Type: " + p.getTypeName() + "<br>"
                 + "Level: " + p.getLevel() + "<br>"
                 + "XP: " + p.getXP() + "<br><br>"
                 + "<b>Stats</b><br>"

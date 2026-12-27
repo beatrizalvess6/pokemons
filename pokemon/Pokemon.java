@@ -1,6 +1,5 @@
 package pokemon;
 
-// TO DO: checkFallback, getMove, applyMove
 import external_memory.Storage;
 import moves.Fallback;
 import moves.Move;
@@ -119,8 +118,21 @@ public class Pokemon {
 
     public Move[] getMoves(){ return moves;}
 
-    public String getType() {
+    public String getTypeName() {
         return type;
+    }
+
+    public static Type getType(String typeName){
+        // used for getting valid move types this type of pokemon get learn
+        if (typeName == null) return null;
+        switch (typeName.trim().toLowerCase()) {
+            case "fire":   return new Fire();
+            case "water":  return new Water();
+            case "grass":  return new Grass();
+            case "ground": return new Ground();
+            case "rock":   return new Rock();
+            default:       return null;
+        }
     }
 
     public void setPoisonRounds(int poisonRounds) {

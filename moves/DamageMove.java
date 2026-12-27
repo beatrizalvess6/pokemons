@@ -44,7 +44,7 @@ public class DamageMove extends Move{
     public int calculateDamage(Pokemon user, Pokemon target){
         // damage = max(1, round(power x  (atk / def) x multiplier x (level +4)/25)
 
-        double multiplier = MultiplierTable.getMultiplier(this.type, target.getType());
+        double multiplier = MultiplierTable.getMultiplier(this.type, target.getTypeName());
 
         double atk = user.getAtk();
         double def = target.getDef();

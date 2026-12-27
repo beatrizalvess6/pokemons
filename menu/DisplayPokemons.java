@@ -42,7 +42,7 @@ public class DisplayPokemons extends JPanel {
         square.setHorizontalTextPosition(SwingConstants.CENTER);
         square.setVerticalTextPosition(SwingConstants.BOTTOM);
         square.setPreferredSize(new Dimension(120, 130));
-        square.setToolTipText(pokemon.getName() + " (" + pokemon.getType() + ")");
+        square.setToolTipText(pokemon.getName() + " (" + pokemon.getTypeName() + ")");
 
         square.addActionListener(e -> onSelect.accept(pokemon));
 

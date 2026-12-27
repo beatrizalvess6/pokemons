@@ -15,6 +15,9 @@ import moves.HealingMove;
 import moves.Move;
 import moves.StatusMove;
 import pokemon.Pokemon;
+import pokemon.Type;
+
+import static pokemon.Pokemon.getType;
 
 public class Storage {
 
@@ -369,19 +372,13 @@ public class Storage {
     }
 
     private static boolean canLearn(String pokemonType, String moveType) {
-        // returns true if this pokemon type can learn this move type
-        if (moveType.equalsIgnoreCase("None")) {
-            return true;
+        if (moveType.equalsIgnoreCase("None")) return true;
+        Type type = getType(pokemonType);
+        if (type == null) return true;
+        for (String allowed : type.getValidMoveTypes()) {
+            if (allowed.equalsIgnoreCase(moveType)) return true;
         }
-        String allowed = switch (pokemonType.toLowerCase()) {
-            case "fire" -> "fire,ground,grass";
-            case "water" -> "water,ground,grass,rock";
-            case "grass" -> "grass,ground";
-            case "ground" -> "ground,rock,fire";
-            case "rock" -> "ground,grass,rock,fire";
-            default -> "";
-        };
-        return Arrays.asList(allowed.split(",")).contains(moveType.toLowerCase());
+        return false;
     }
 
     public static boolean savePokemon(Pokemon p) {
@@ -418,7 +415,7 @@ public class Storage {
         for (int known : p.getMovesIdx()) {
             if (known == index) return p.getName() + " already knows this move."; // move is already in the pok's moves list
         }
-        if (!canLearn(p.getType(), shopLines.get(row).split(";")[2])) { // types conflict
+        if (!canLearn(p.getTypeName(), shopLines.get(row).split(";")[2])) { // types conflict
             return p.getName() + " can't learn this type of move.";
         }
         if (index < 0 && numbMoves >= MAX_MOVES) return "The move list is full."; // hit max amount of moves in moveCatalog
