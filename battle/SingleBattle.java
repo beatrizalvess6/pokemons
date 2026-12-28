@@ -53,17 +53,27 @@ public abstract class SingleBattle extends Battle{
     public void battleRounds(){
         // this method calls a whole battle, increases round battle every 2 turns, at the end shows the results
         screen.pause(1000);
+        boolean sameSPD = false; // do the pokemons have the same speed
+
         // faster pokemon starts
-        if(userPok.getSpd()>enemyPok.getSpd()){
+        if(userPok.getSpd()>enemyPok.getSpd()){ // user is faster
             fastPok=userPok;
             slowPok=enemyPok;
         }
-        else{
+        else{ // enemy is faster
             fastPok=enemyPok;
             slowPok=userPok;
         }
+        if(userPok.getSpd()==enemyPok.getSpd()){ // they have the same speed
+            sameSPD = true;
+        }
         while(!isOver() && !screen.isClosed()){
             super.nextRound();
+            if(sameSPD){ // randomly set the pokemon that will start the round
+                fastPok = randomPok(userPok, enemyPok);
+                if(fastPok==userPok) slowPok=enemyPok;
+                else slowPok = userPok;
+            }
             playTurn(fastPok);
             if(!isOver() && !screen.isClosed()){ // game can end mid round
                 playTurn(slowPok);
@@ -180,5 +190,11 @@ public abstract class SingleBattle extends Battle{
         lastEnemyMove = player.getMoveObject(rand);
         last_message = player.applyMove(rand, userPok);
         return last_message;
+    }
+
+    public Pokemon randomPok(Pokemon pok1, Pokemon pok2){
+        // picks a random pokemon from the two, to decide who attacks who first in each round
+        if(Math.random()<0.5) return pok1;
+        return pok2;
     }
 }

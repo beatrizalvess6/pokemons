@@ -9,7 +9,7 @@ public class Fallback extends Move{
 
     public Fallback(){
         super("Fallback", 1);
-        this.power= 60;
+        this.power= 20;
     }
 
     public String getType(){
@@ -25,7 +25,7 @@ public class Fallback extends Move{
         double level = user.getLevel();
 
         if (user.getWeakenRounds() >0){ // weaken reduces the damage
-            atk = atk *0.5;
+            atk = atk * 0.5;
         }
 
         double damage = power * (atk / def) * ((level + 4.0) / 25.0);
