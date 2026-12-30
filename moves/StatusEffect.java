@@ -48,8 +48,5 @@ public class StatusEffect{
     public double getSkipChance() { return skipChance; }
 
     public double getAtkMultiplier() { return atkMultiplier; }
-    }
-
-
-
 }
+
