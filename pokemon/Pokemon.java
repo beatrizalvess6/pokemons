@@ -3,6 +3,7 @@ package pokemon;
 import external_memory.Storage;
 import moves.Fallback;
 import moves.Move;
+import moves.StatusEffect;
 
 public class Pokemon {
 
@@ -20,9 +21,7 @@ public class Pokemon {
     int Spd;
     int SpdGrowth;
     String[] Status;
-    int poisonRounds;
-    int paralysisRounds;
-    int weakenRounds;
+    int[] statusRounds = new int[StatusEffect.ALL.length];
     int[] movesIdx;
     Move[] moves;
     Fallback fallback;
@@ -45,9 +44,9 @@ public class Pokemon {
         Spd = spd;
         SpdGrowth = spdGrowth;
         Status = status;
-        this.poisonRounds = poisonRounds;
-        this.paralysisRounds = paralysisRounds;
-        this.weakenRounds = weakenRounds;
+        statusRounds[StatusEffect.POISON.getIndex()] = poisonRounds;
+        statusRounds[StatusEffect.PARALYSIS.getIndex()] = paralysisRounds;
+        statusRounds[StatusEffect.WEAKEN.getIndex()] = weakenRounds;
         this.type = type;
         this.movesIdx = movesIdx;
         this.moves = new Move[movesIdx.length];
@@ -89,16 +88,20 @@ public class Pokemon {
         return Spd + SpdGrowth*level;
     }
 
+    public int getStatusRounds(StatusEffect effect) {
+        return statusRounds[effect.getIndex()];
+    }
+
     public int getPoisonRounds() {
-        return poisonRounds;
+        return getStatusRounds(StatusEffect.POISON);
     }
 
     public int getParalysisRounds() {
-        return paralysisRounds;
+        return getStatusRounds(StatusEffect.PARALYSIS);
     }
 
     public int getWeakenRounds() {
-        return weakenRounds;
+        return getStatusRounds(StatusEffect.WEAKEN);
     }
 
     public void setHP(int HP) {
@@ -128,22 +131,57 @@ public class Pokemon {
         }
     }
 
-    public void setPoisonRounds(int poisonRounds) {
-        this.poisonRounds = poisonRounds;
+    public void applyStatus(StatusEffect effect) {
+        statusRounds[effect.getIndex()] = 3; // applying it again resets to 3
     }
 
-    public void setParalysisRounds(int paralysisRounds) {
-        this.paralysisRounds = paralysisRounds;
+    public void clearStatuses() {
+        // clear all statuses at the start of a battle
+        for (int i = 0; i < statusRounds.length; i++) {
+            statusRounds[i] = 0;
+        }
     }
 
-    public void setWeakenRounds(int weakenRounds) {
-        this.weakenRounds = weakenRounds;
+    public void decrementRounds() {
+        // all statuses lose 1 round
+        for (int i = 0; i < statusRounds.length; i++) {
+            statusRounds[i] = Math.max(0, statusRounds[i] - 1);
+        }
     }
 
-    public void decrementRounds(){
-        this.poisonRounds = Math.max(0, this.poisonRounds-1);
-        this.paralysisRounds = Math.max(0, this.paralysisRounds -1);
-        this.weakenRounds = Math.max(0, this.weakenRounds - 1);
+    public boolean skipsAction() {
+        for (StatusEffect effect : StatusEffect.ALL) {
+            // only paralysis gives a chance to skip
+            if (getStatusRounds(effect) > 0 && Math.random() < effect.getSkipChance()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // applies the damage of the active statuses, returns "" if there is none
+    public String takeStatusDamage() {
+        String message = "";
+        for (StatusEffect effect : StatusEffect.ALL) {
+            if (getStatusRounds(effect) > 0 && effect.getDamageDivisor() > 0) {
+                int damage = Math.max(1, getMaxHP() / effect.getDamageDivisor());
+                HP = Math.max(0, HP - damage);
+                message = name + " lost " + damage + " HP from "
+                        + effect.getName().toLowerCase() + ".";
+            }
+        }
+        return message;
+    }
+
+    public double getStatusAtkMultiplier() {
+        // pokemon can have multiple weaken moves applied
+        double multiplier = 1.0;
+        for (StatusEffect effect : StatusEffect.ALL) {
+            if (getStatusRounds(effect) > 0) {
+                multiplier = multiplier * effect.getAtkMultiplier();
+            }
+        }
+        return multiplier;
     }
 
     public void resetHP() {
@@ -204,11 +242,10 @@ public class Pokemon {
         return getMoveObject(position).apply(this, target);
     }
 
-
     public Pokemon copy(){
         return new Pokemon(this.name, this.level, this.XP, this.HP, this.maxHP, this.HPGrowth,
                 this.Atk, this.AtkGrowth, this.Def, this.DefGrowth, this.Spd, this.SpdGrowth,
-                this.Status, this.poisonRounds, this.paralysisRounds, this.weakenRounds,
+                this.Status, getPoisonRounds(), getParalysisRounds(), getWeakenRounds(),
                 this.movesIdx, this.type);
     }
 

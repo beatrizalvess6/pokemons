@@ -61,8 +61,7 @@ public class BattleScreen {
 
     private final Map<String, ImageIcon> typeIcons = new HashMap<>(); // loaded once per type
 
-    private volatile boolean waitingForUser = false;
-    private volatile CompletableFuture<Move> pendingMove;
+    private volatile boolean waitingForUser = true; // false while a turn is being played
     private volatile boolean closed = false; // true once the window is gone
     private final Runnable onClose;
 
@@ -156,8 +155,6 @@ public class BattleScreen {
             @Override
             public void windowClosed(java.awt.event.WindowEvent e) {
                 closed = true;
-                CompletableFuture<Move> f = pendingMove;
-                if (f != null) f.cancel(true); // frees the battle thread
                 if (onClose != null) onClose.run(); // shows the menu again and refreshes the balance
             }
         });
@@ -283,28 +280,21 @@ public class BattleScreen {
         return b;
     }
 
-    public Move askMove() {
-        // user input called from battle, waits for user to click a button,
-        // swing thread keeps running so window stays responsive
-        if (closed) throw new CancellationException(); // window is gone, stop the battle thread
-        CompletableFuture<Move> f = new CompletableFuture<>();
-        pendingMove = f;
+    private void chooseMove(Move m) {
+        // one click = one turn
+        if (!waitingForUser || closed) return;
+        waitingForUser = false; // buttons become gray while the turn is played
+        refresh();
+        // the round runs in its own short thread, so animations and pauses don't freeze the window
+        new Thread(() -> battle.battleRound(m), "round").start();
+    }
+
+    public void enableMoves() {
         waitingForUser = true;
         refresh();
-        return f.join(); // throws CancellationException if the window is closed while waiting
     }
 
-    private void chooseMove(Move m) {
-        // user chooses the move, then screen refreshes
-        // returns the chosen move
-        CompletableFuture<Move> f = pendingMove;
-        if (f == null || !waitingForUser) return;
-        waitingForUser = false; // buttons become gray while the move is applied
-        refresh();
-        f.complete(m);
-    }
-
-    // Small pause (battle thread) so the user can read the message
+    // Small pause (round thread) so the user can read the message
     public void pause(int millis) {
         try {
             Thread.sleep(millis);

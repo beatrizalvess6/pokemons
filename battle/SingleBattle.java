@@ -37,7 +37,6 @@ public abstract class SingleBattle extends Battle{
         clearPokemon(this.enemyPok);
         start.getFrame().setVisible(false);
         screen = new BattleScreen(this, start::show); // show() shows the menu again and refreshes the balance
-        new Thread(this::battleRounds, "battle").start();
     }
 
     public void clearPokemon(Pokemon pok){
@@ -45,84 +44,63 @@ public abstract class SingleBattle extends Battle{
         pok.resetHP(); // full HP
         pok.loadMoves(); // moves have full PPs
         // set status rounds all to 0
-        pok.setPoisonRounds(0);
-        pok.setParalysisRounds(0);
-        pok.setWeakenRounds(0);
+        pok.clearStatuses();
     }
 
-    public void battleRounds(){
-        // this method calls a whole battle, increases round battle every 2 turns, at the end shows the results
-        screen.pause(1000);
-        boolean sameSPD = false; // do the pokemons have the same speed
+    public void battleRound(Move userMove){
+        // a full round, both pokemons act once, the faster one first
+        super.nextRound();
 
-        // faster pokemon starts
-        if(userPok.getSpd()>enemyPok.getSpd()){ // user is faster
-            fastPok=userPok;
-            slowPok=enemyPok;
+        boolean userFirst = userPok.getSpd()>enemyPok.getSpd(); // true if user is faster
+        if(userPok.getSpd()==enemyPok.getSpd()){ // speed tie = random every turn
+            userFirst = randomPok(userPok, enemyPok) == userPok;
         }
-        else{ // enemy is faster
-            fastPok=enemyPok;
-            slowPok=userPok;
+        Pokemon first = userFirst ? userPok : enemyPok;
+        Pokemon second = userFirst ? enemyPok : userPok;
+
+        turn(first, userMove);
+        if(!isOver() && !screen.isClosed()){ // battle can end mid round
+            turn(second, userMove);
         }
-        if(userPok.getSpd()==enemyPok.getSpd()){ // they have the same speed
-            sameSPD = true;
-        }
-        while(!isOver() && !screen.isClosed()){
-            super.nextRound();
-            if(sameSPD){ // randomly set the pokemon that will start the round
-                fastPok = randomPok(userPok, enemyPok);
-                if(fastPok==userPok) slowPok=enemyPok;
-                else slowPok = userPok;
-            }
-            playTurn(fastPok);
-            if(!isOver() && !screen.isClosed()){ // game can end mid round
-                playTurn(slowPok);
-            }
-        }
-        if (screen.isClosed()) return; // if the user closes the window mid battle
-        screen.showResult(endBattle());
+
+        if(screen.isClosed()) return; // user closed the window
+        if(isOver()){
+            screen.showResult(endBattle());
+        }else screen.enableMoves(); // wait for the next click
     }
 
-    public void playTurn(Pokemon player){
-        // a single turn, either of the user pokemon or the enemy pokemon
+    private void turn(Pokemon player, Move userMove){
+        // usermove is only used if the player is the user
         this.last_message="";
-        Pokemon target = enemyPok;
-        if(player==enemyPok){
-            target = userPok;
-        }
-        Move used = null; // last move used
-        if (!StatusEffect.isParalysed(player)) {
-            if(player==userPok){ // user picks move
-                Move m = screen.askMove();
-                used = m;
-                if (m.getName().equals("Fallback"))
-                    last_message = m.apply(player, target);
-                else{
-                    int move = player.findMoveIndex(m.getName());
-                    last_message=player.applyMove(move, target);
-                }
-            }
-            else { // enemy picks move
-                last_message = enemyMove(player);
+        Pokemon target=enemyPok; // define who is the target
+        if(player==enemyPok) target = userPok;
+
+        Move used = null; // last used move
+        if(!player.skipsAction()){
+            if(player==userPok){
+                used = userMove;
+                last_message = userMove.apply(player, target);
+            }else{ // enemy picks random move
+                last_message= enemyMove(player);
                 used = lastEnemyMove;
             }
-        }
-        else{ // pokemon is paralyzed
+        }else{ // player is paralyzed
             last_message = player.getName() + " is paralysed. Turn skipped.";
         }
         // move animation
-        if(used!=null) used.showEffect(screen, player == userPok);
+        if(used!=null) used.showEffect(screen, player==userPok);
 
-        // refresh battle screen
+        // refresh screen
         screen.refresh();
-        screen.pause(2000); // 2 seconds
-        if(isOver()) return;
-        if(player.getPoisonRounds()>0) { // apply poison effect
-            last_message = StatusEffect.applyPoisonDamage(player);
+        screen.pause(2000); // 2 seconds tp read
+        if(isOver() || screen.isClosed()) return;
+        String statusMessage = player.takeStatusDamage();
+        if(!statusMessage.isEmpty()){
+            last_message = statusMessage;
         }
-        player.decrementRounds(); // all statuses get 1 less round left
+        player.decrementRounds(); // all statuses get 1 less round
         screen.refresh();
-        screen.pause(2500);
+        screen.pause(2000);
     }
 
     public boolean isOver(){
@@ -180,7 +158,7 @@ public abstract class SingleBattle extends Battle{
             if (player.getMoveObject(i).getCurrentPP() > 0) usable.add(i); // put into an array all usable moves
         }
 
-        if (usable.isEmpty()) {  // no PP left in any move -> fallback
+        if (usable.isEmpty()) {  // no PP left in any move = fallback
             lastEnemyMove = player.getFallback();
             last_message = lastEnemyMove.apply(player, userPok);
             return last_message;

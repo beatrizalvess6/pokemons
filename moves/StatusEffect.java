@@ -3,36 +3,51 @@ package moves;
 import pokemon.Pokemon;
 
 public class StatusEffect{
+    // the fields describe what the effect does
+    // the pokemon keeps the number of rounds left
+    // one object can be shared by all moves
 
-    public static void applyWeaken(Pokemon target){
+    private final String name;
+    private final int index;            // position of this status in the pok's counters
+    private final int damageDivisor;    // loses maxHP/divisor per round, for poison
+    private final double skipChance;    // chance of skipping the turn, for paralysis
+    private final double atkMultiplier; // for weaken
 
-        // the logic of multiplying the atk by 0.5 is handled in damage calculations
-        // set the weaken rounds to 3
-        target.setWeakenRounds(3);
+    // define the status effects
+    public static final StatusEffect POISON = new StatusEffect("Poison", 0, 8, 0.0, 1.0);
+    public static final StatusEffect PARALYSIS = new StatusEffect("Paralysis", 1, 0, 0.25, 1.0);
+    public static final StatusEffect WEAKEN = new StatusEffect("Weaken", 2, 0, 0.0, 0.5);
+
+    public static final StatusEffect[] ALL = {POISON, PARALYSIS, WEAKEN};
+
+    private StatusEffect(String name, int index, int damageDivisor,
+                         double skipChance, double atkMultiplier) {
+        this.name = name;
+        this.index = index;
+        this.damageDivisor = damageDivisor;
+        this.skipChance = skipChance;
+        this.atkMultiplier = atkMultiplier;
     }
 
-    public static void applyPoison(Pokemon target){
-        target.setPoisonRounds(3);
+    // finds the status with the name written in the moves file
+    public static StatusEffect fromName(String name) {
+        for (int i = 0; i < ALL.length; i++) {
+            if (ALL[i].name.equalsIgnoreCase(name)) {
+                return ALL[i];
+            }
+        }
+        throw new IllegalArgumentException("Unknown status effect: " + name);
     }
 
-    public static String applyPoisonDamage(Pokemon target){
-        // int division rounds down so it needs minimum 1 damage
-        int damage = Math.max(1,target.getMaxHP()/8);
+    public String getName() { return name; }
 
-        int updatedHP = Math.max(0, target.getHP() - damage); // HP cant go below 0
-        target.setHP(updatedHP);
+    public int getIndex() { return index; }
 
-        String message = target.getName() + " lost " + damage + " HP from poison.";
-        return message;
-    }
+    public int getDamageDivisor() { return damageDivisor; }
 
-    public static void applyParalysis(Pokemon target){
-        target.setParalysisRounds(3);
-    }
+    public double getSkipChance() { return skipChance; }
 
-    public static boolean isParalysed(Pokemon target) {
-        // theres a 1 in 4 chance its turn will be skipped
-        return target.getParalysisRounds() > 0 && Math.random() < 0.25;
+    public double getAtkMultiplier() { return atkMultiplier; }
     }
 
 

@@ -24,9 +24,7 @@ public class Fallback extends Move{
         double def = target.getDef();
         double level = user.getLevel();
 
-        if (user.getWeakenRounds() >0){ // weaken reduces the damage
-            atk = atk * 0.5;
-        }
+        atk = atk*user.getStatusAtkMultiplier(); //lower if weakened
 
         double damage = power * (atk / def) * ((level + 4.0) / 25.0);
 

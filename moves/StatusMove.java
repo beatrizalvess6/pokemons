@@ -5,7 +5,7 @@ import pokemon.Pokemon;
 
 public class StatusMove extends Move{
 
-    private final String statusEffect;
+    private final StatusEffect statusEffect;
 
     public String getType(){
         return "";
@@ -13,7 +13,7 @@ public class StatusMove extends Move{
 
     public StatusMove(String name, int currentPP, String statusEffect){
         super(name, currentPP);
-        this.statusEffect = statusEffect;
+        this.statusEffect = StatusEffect.fromName(statusEffect);
     }
 
     @Override
@@ -24,27 +24,14 @@ public class StatusMove extends Move{
             return user.getName() + " tried to use " + name + ", but has no PP left!";
         }
 
-        // we could have made subclasses for each statusMove, but
-        // we didn't think it was necessary
-        // especially since they are all handled differently
-        // and there is only one move per status effect
-        // that's why the status effect and the move have the same name
-        if ("Weaken".equalsIgnoreCase(statusEffect)){
-            StatusEffect.applyWeaken(target);
-        } else if("Poison".equalsIgnoreCase(statusEffect)){
-            StatusEffect.applyPoison(target);
-        } else if("Paralysis".equalsIgnoreCase(statusEffect)){
-            StatusEffect.applyParalysis(target);
-        } else{
-            return user.getName() + " tried to use " + name + ", but " + statusEffect + " is not a valid status effect.";
-        }
-        return user.getName() + " applies " + name + " on " + target.getName()
-                + ". It has " + statusEffect + " for 3 rounds.";
+        target.applyStatus(statusEffect);
+        return user.getName() + " applies " + name + " on " + target.getName() +
+                ". It has " + statusEffect.getName() + " for 3 rounds.";
     }
 
     @Override
     public Move copy() {
-        return new StatusMove(this.name, this.currentPP, this.statusEffect);
+        return new StatusMove(this.name, this.currentPP, this.statusEffect.getName());
     }
 
     @Override

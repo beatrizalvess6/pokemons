@@ -34,7 +34,7 @@ public class DamageMove extends Move{
         int damage = calculateDamage(user, target);
 
         target.setHP(Math.max(0, target.getHP() - damage)); // HP cannot go below 0
-        if(user.getWeakenRounds() >0) // the message is different if the user is weakened
+        if(user.getWeakenRounds() > 0) // the message is different if the user is weakened
             return user.getName() + " is weakened. It used " + name + " on " +
                     target.getName() + " for " + damage + " damage!";
         return user.getName() + " used " + name + " on " + target.getName()
@@ -50,9 +50,7 @@ public class DamageMove extends Move{
         double def = target.getDef();
         double level = user.getLevel();
 
-        if (user.getWeakenRounds() >0){ // weaken lowers the damage from the attack
-            atk = atk *0.5;
-        }
+        atk = atk * user.getStatusAtkMultiplier(); //lower if weakened
 
         double damage = power * (atk / def) * multiplier * ((level + 4.0) / 25.0);
 
